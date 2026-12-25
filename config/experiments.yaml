@@ -1,0 +1,36 @@
+# Named changes to config/base.yaml.
+trailing:
+  T1: {activation: 40, lock: 28, distance: 12}
+  T2: {activation: 45, lock: 33, distance: 12}
+  T3: {activation: 100, lock: 90, distance: 10}
+
+# trade loss / trailing stop / daily loss. The trailing cadence covers both moving and testing the stop.
+cadences:
+  A: {trade: tick, trail: tick, daily: tick}
+  B: {trade: 1, trail: 1, daily: 1}
+  C: {trade: 5, trail: 5, daily: 5}
+  D: {trade: 15, trail: 15, daily: 15}
+  E: {trade: tick, trail: 15, daily: tick}
+  # Mixed: stop level moves every 15 minutes but rests at the exchange, so it can trigger at any time.
+  F: {trade: tick, trail: 15, trail_trigger: tick, daily: tick}
+
+# One change at a time from the baseline, to see which open questions matter.
+sensitivity:
+  baseline: {}
+  no_reentry_after_stops: {strategy: {after_trade_stop: none, after_trailing_stop: none}}
+  no_risk_rules: {risk: {trade_loss: {enabled: false}, daily_loss: {enabled: false}, trailing: {enabled: false}}}
+  no_trailing_stop: {risk: {trailing: {enabled: false}}}
+  capital_is_notional: {position: {capital: 29000000}}
+  zero_costs: {costs: {enabled: false}, execution: {slippage_points: 0.0}}
+  slippage_0: {execution: {slippage_points: 0.0}}
+  slippage_2: {execution: {slippage_points: 2.0}}
+  slippage_3: {execution: {slippage_points: 3.0}}
+  delay_1_minute: {execution: {delay_minutes: 1}}
+  sma_18: {strategy: {sma_period: 18}}
+  sma_20: {strategy: {sma_period: 20}}
+  sma_24: {strategy: {sma_period: 24}}
+  sma_26: {strategy: {sma_period: 26}}
+
+walk_forward: {train_months: 12, test_months: 3}
+split: {train_end: 2025-06-30}
+long_history: {start: 2017-04-10, end: 2022-12-23}

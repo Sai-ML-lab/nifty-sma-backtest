@@ -1,0 +1,50 @@
+# Baseline configuration. Every "A:" note is an ASSUMPTION for an open requirement,
+# not something the strategy owner has confirmed. See docs/requirements_register.md.
+data:
+  root: data/raw/nifty50-historical-data
+  start: 2022-12-26
+  end: 2026-12-24
+
+strategy:
+  candle_minutes: 30
+  sma_period: 22
+  session_open: "09:15"
+  entry_time: "10:15"        # A (R4): uses the 09:45-10:15 candle, fills at the open of the 10:15 minute
+  square_off_time: "15:15"
+  # A (R8, R9): what may happen after a protective exit, until the end of the day.
+  #   next_flip = a fresh cross of the SMA may open a new position
+  #   none      = no more trades that day
+  after_trade_stop: next_flip
+  after_trailing_stop: next_flip
+
+position:
+  quantity: 1300             # A (R2): "1300 Q" read as 1,300 units (20 lots of 65)
+  capital: 3200000           # A (R7, R11): allocated capital, fixed, no compounding
+
+risk:
+  trade_loss:
+    enabled: true
+    pct: 0.02
+    cadence: 15              # "tick" or a number of minutes
+  daily_loss:
+    enabled: true
+    pct: 0.05
+    cadence: 15
+  trailing:
+    enabled: true
+    activation: 100
+    lock: 90
+    distance: 10
+    update_cadence: 15       # how often the stop level moves
+    trigger_cadence: 15      # how often price is compared with the stop
+
+execution:
+  delay_minutes: 0           # extra minutes between a decision and the fill
+  slippage_points: 1.0       # per side, always adverse
+  # Order in which a 1-minute bar is assumed to visit its extremes when a rule is on "tick":
+  #   adverse_first / favourable_first (relative to the open position)
+  intrabar_path: adverse_first
+
+costs:
+  enabled: true
+  brokerage_per_order: 20

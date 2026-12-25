@@ -1,0 +1,19 @@
+{
+  "rows": 900478,
+  "duplicates": 0,
+  "bad_ohlc": 0,
+  "nulls": 0,
+  "timestamp_mismatch": 0,
+  "sessions": 2407,
+  "sessions_missing_1_to_5_minutes": 12,
+  "special_sessions": [
+    "2021-11-04 (43 min)",
+    "2023-11-12 (61 min)",
+    "2024-03-02 (107 min)",
+    "2024-05-18 (106 min)",
+    "2024-11-01 (60 min)",
+    "2025-10-21 (60 min)",
+    "2026-11-08 (55 min)"
+  ],
+  "source_commit": "74c03a072ccab0a81ddb599ec39ce6ccd2115f29"
+}
