@@ -4,7 +4,8 @@
 ₹2.5 crore on 1,300 units.** Written by hand from the files in this folder.
 
 Period: 14 Nov 2022 to 13 Nov 2026, ₹32 lakh, 1,300 units, 0.5 points of slippage a side, unless stated.
-All money is ₹ lakh after costs. No indicator was added; only the strategy's own settings were varied.
+All money is ₹ lakh after costs. No indicator was added, except in the
+entry checks section; elsewhere only the strategy's own settings were varied.
 
 ## Results
 
@@ -41,6 +42,42 @@ a **1%** trade loss instead of 2%, and stops that can trigger at any time instea
 With tick checks, the 1% limit beat the 2% limit in 94% of like-for-like pairs over the four years. In the year before
 it was also better on 30-minute candles, but not on 60-minute ones. That consistency is why it is worth testing further. It was still chosen after seeing
 these results, so 38 is an optimistic figure. The gain over the 2% limit alone is not statistically reliable (t = 1.3).
+
+## Fewer stop-outs: entry checks
+
+600 of the refined version's 1,645 trades hit the 1% stop and lost 198. The stop itself is worth keeping: without it,
+only 24% of those trades would have ended in profit, and together they would have lost slightly more.
+
+**Candidate rule: take a trade only if it passes at least 3 of 4 checks when it opens.** The limits skip the weakest 20%
+of trades on Nov 2021 to Nov 2024 (tuning years).
+
+1. Today's range so far is at least 0.42 of the ATM straddle: the market is already moving.
+2. The trade is not against the day: the move since the open is no worse than -0.16% in its direction.
+3. ADX(14) on 30-minute candles is 33.8 or less: the trend is not already stretched.
+4. Price is at least 0.05% away from the SMA: the cross is not marginal.
+
+| 14 Nov 2022 to 13 Nov 2026 | All trades | 3 of 4 checks |
+|---|---|---|
+| Net | 38.0 | 46.2 |
+| Net at 1 point of slippage | 17.7 | 29.3 |
+| Worst fall | 10.1 | 8.5 |
+| Win rate | 45% | 47% |
+| Trades / stopped out | 1,645 / 600 | 1,348 / 485 |
+| Last two years only (not used for the limits) | 20.8 | 26.7 |
+
+How far to trust it:
+
+- **The size is probably lucky.** Of 81 rules with nearby limits, 64% beat no filter in the last two years, with a median
+  of 22.3 against 20.8. The chosen limits gave the best result of all 81. "3 of 4" was also picked from a few ways to
+  combine the checks after seeing those years.
+- **The direction has outside support.** On May 2017 to Nov 2021, with modelled option prices, the 316 skipped trades
+  added only 0.6 of a 49.9 total. Modelled profits are too high, so only that comparison means anything.
+- Of 77 single filters, 10 beat no filter in the tuning years and only 1 of them also did in the last two.
+- Two learned filters, trained on earlier quarters only, did not help over four years (34.7 and 37.0 against 38.0).
+- Stops set as a share of the premium (20% to 75%) did not beat the fixed 1% in the tuning years.
+
+Files: `research/filters.py`, `research/older_data.py`, `filters.csv`, `premium_stops.csv`, `entry_checks.csv`,
+`entry_checks_older_data.csv`. The learned filters were a one-off check and are not in the code.
 
 ## Why better selection does not get further
 
@@ -90,6 +127,8 @@ expiry day. 1,300 units (20 lots) then need ₹32 to 38 lakh, which already uses
 python research/grid_search.py
 python research/analyse.py
 python research/refined.py
+python research/filters.py
+python research/older_data.py
 python research/rl_agent.py 1000 4000              # design period only
 python research/rl_agent.py 4000 --final
 python research/rl_agent.py 4000 --side-only --final
