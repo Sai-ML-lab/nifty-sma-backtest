@@ -1,95 +1,109 @@
-# First backtest: NIFTY 30-minute 22-SMA strategy
+# NIFTY SMA strategy: ATM option selling backtest
 
-26 December 2022 to 24 December 2026, 986 trading days. Provisional: it prices the trade as **NIFTY futures using the
-NIFTY 50 index**, because the traded instrument is not confirmed. See the
-[requirements register](../docs/requirements_register.md) for every assumption.
+**Selling ATM options, the strategy made ₹23.4 lakh after costs on ₹32 lakh over four years, about 18% a year before compounding.** The profit is thin: it is not statistically reliable, and it disappears if each fill is about half a point worse than assumed.
 
-## Result
+The test covers 14 November 2022 to 13 November 2026 (988 trading days) and uses real 1-minute NIFTY option prices. A close above the SMA sells the at-the-money put; a close below sells the at-the-money call. Each trade uses the nearest weekly expiry, including on expiry day.
 
-**Traded as futures, the strategy loses money after costs in all 18 combinations tested.** The SMA signal shows a small
-gain before costs, but each trade costs about twice what it earns.
+## Baseline result
 
-| Baseline: T3, 15-minute checks, 1,300 units, ₹32 lakh | |
-|---|---:|
-| Trades | 1,480 (1.5 a day) |
-| Before costs | +5,731 points, 5.8 a day |
-| Average gain per trade before costs | 3.9 points |
-| Average cost per trade | 8.5 points |
-| Net result | -₹89.8 lakh |
-| Win rate / profit factor | 38% / 0.85 |
-| Maximum drawdown | ₹106 lakh |
-| ₹32 lakh used up on | 31 December 2024 |
+The baseline uses the +100/+90/10 trailing stop measured on the index, 15-minute checks, 1,300 units, ₹32 lakh and 0.5 points of slippage a side.
 
-Losses beyond ₹32 lakh are on paper: the simulation keeps trading so that all periods can be compared.
+| Measure | Result |
+| --- | --- |
+| Trades | 1,580 (1.6 a day) |
+| Gain before costs | 2.4 premium points a trade |
+| Cost | 1.2 points a trade |
+| Net profit | ₹23.4 lakh |
+| Win rate and profit factor | 51% and 1.08 |
+| Maximum drawdown | ₹14.7 lakh, 46% of capital |
+| Worst day | -₹2.8 lakh |
+
+In the charts, T1 is the +40/12 trailing stop, T2 is +45/12 and T3 is +100/+90/10.
 
 ![Equity](charts/01_equity.png)
+
 ![Yearly](charts/04_yearly.png)
 
-## Answers to the eight research questions
+## How strong the evidence is
 
-1. **Does the strategy work?** Not as futures. The gain before costs is 5.8 points a day (t = 2.1), which is weak
-   evidence. In 2017-2022 it was 1.3 points a day (t = 0.65), which cannot be told apart from zero.
-2. **Can the reported returns be reproduced?** No. ₹2.18 crore on 1,300 units needs about 16,800 net points. The most
-   any four-year run made, *before* costs, was 9,090.
-3. **Which cadence is best?** None is reliably better. Slower checks cut whipsaws but did not raise profit by a
-   statistically meaningful amount, and they made the worst day about three times larger.
-4. **Which trailing stop is best?** T3 lost least at every cadence, but at 15 minutes its lead over T1 and T2 is within
-   noise. Removing the trailing stop gave about the same result as T3 (-₹87.0 lakh).
-5. **How much do whipsaws cost?** With T3 on 15-minute checks, 41% of trailing exits were followed by a new best price
-   within an hour. Re-entering would have paid only 54% of the time, so most of that "missed profit" is hindsight. SMA
-   whipsaws (two or more losing flips in a row in a day) cost ₹66.9 lakh over 183 trades.
-6. **Maximum drawdown?** ₹106 lakh in the baseline, more than three times the capital.
-7. **How sensitive is it to costs?** Completely. With no charges or slippage the baseline makes ₹77 lakh. Futures STT
-   rose from 0.02% to 0.05% in April 2026, and the average cost is 15.6 points a trade since then, against 5.6 in 2023.
-8. **Which configuration is most robust out of sample?** None. All 18 lose in both the training period (to June 2025)
-   and the test period. Picking the best configuration each quarter lost ₹86.9 lakh, with 3 winning quarters of 12.
+- **For:** 35 of the 36 stop and cadence combinations made money. Trading the opposite of every signal lost ₹51.9 lakh, so the SMA direction helps and this is not only option decay.
+- **For:** choosing the best combination each quarter from the previous 12 months made ₹16.9 lakh over three years, with 8 winning quarters out of 12.
+- **Against:** resampling the baseline's own days gives about a 12% chance of making nothing over four years.
+- **Against:** in the year before the test, November 2021 to November 2022, 35 of the 36 combinations lost money, by up to ₹9.9 lakh.
 
-## Monitoring cadence (T3)
+## The reported returns
 
-| Cadence | Net, ₹ lakh | Whipsaw rate, 60 min | Worst day, ₹ lakh | Overshoot past the limit, points |
-|---|---:|---:|---:|---:|
-| A: tick | -87.9 | 82% | -1.6 | 0.0 |
-| B: 1 minute | -86.2 | 68% | -2.5 | 5.6 |
-| C: 5 minutes | -80.0 | 52% | -3.4 | 11.4 |
-| D: 15 minutes | -89.8 | 41% | -4.6 | 18.1 |
-| E: trailing 15, rest tick | -82.8 | 42% | -1.6 | 4.3 |
-| F: 15-minute stop level, resting order | -77.9 | 60% | -1.6 | 0.0 |
+Growth from ₹32 lakh to ₹2.5 crore could not be reproduced. It needs about 16,800 net points on 1,300 units. The best combination made 2,292 net points, or ₹29.8 lakh.
 
-The 5% daily limit is ₹1.6 lakh. With 15-minute checks the worst day lost ₹4.6 lakh, or 14% of capital.
+## Net profit by stop and cadence
 
-![Cadence](charts/07_cadence.png)
-![Whipsaw](charts/09_whipsaw.png)
+All figures are ₹ lakh over four years. The points can be measured on the index or on the option premium, so both are shown.
 
-## Changing one assumption at a time
+| Cadence | T1 index | T2 index | T3 index | T1 premium | T2 premium | T3 premium |
+| --- | --- | --- | --- | --- | --- | --- |
+| Tick (approximated) | 0.4 | 8.3 | 14.3 | 25.1 | 22.3 | 18.8 |
+| 1 minute | -5.6 | 4.5 | 12.9 | 25.2 | 19.6 | 13.8 |
+| 5 minutes | 18.6 | 22.3 | 17.2 | 29.8 | 25.1 | 19.7 |
+| 15 minutes | 27.7 | 26.3 | 23.4 | 15.7 | 17.0 | 23.2 |
+| Trailing 15 minutes, other limits tick | 19.3 | 15.6 | 14.6 | 10.7 | 10.3 | 14.1 |
+| Stop moves every 15 minutes, rests at the exchange | 18.4 | 11.2 | 15.2 | 24.5 | 21.9 | 16.8 |
+
+- **Cadence:** 15-minute checks clearly beat tick checks only for T1 on the index. For T3 the difference is within noise.
+- **Whipsaws:** for T3 on the index, 85% of trailing exits on tick checks were followed by a better price within an hour, against 57% on 15-minute checks.
+- **Risk:** the 5% daily limit is ₹1.6 lakh. Tick checks held the worst day to that; 15-minute checks let it reach ₹2.8 lakh.
+- **Trailing stop:** removing it gave ₹24.1 lakh, about the same as the baseline.
+
+## What changes the answer
 
 | Change from the baseline | Net, ₹ lakh |
-|---|---:|
-| Baseline | -89.8 |
-| No new trade after a stop | -53.0 |
-| No risk rules at all | -64.8 |
-| No trailing stop | -87.0 |
-| Limits measured on notional value | -85.0 |
-| Fill one minute later | -91.7 |
-| Slippage 0 / 2 / 3 points a side (baseline 1) | -52.3 / -129.4 / -162.0 |
-| SMA 18 / 20 / 24 / 26 | -125.8 / -96.8 / -89.3 / -94.4 |
-| No charges and no slippage | +77.0 |
+| --- | --- |
+| Slippage 0 points a side | 44.3 |
+| Slippage 1 point a side | 2.7 |
+| Slippage 2 points a side | -40.0 |
+| Fill one minute later | 15.5 |
+| No new trade after a stop | 20.3 |
+| No risk rules at all | 22.0 |
+| ₹50 lakh of capital behind the limits | 10.5 |
+| SMA of 18 / 20 / 24 / 26 periods | -0.9 / 18.8 / 20.6 / 15.9 |
+| Same signals traded as futures | -95.3 |
 
-These explain which open questions matter. They are not a menu to optimise from.
+These show which assumptions matter. They are not settings to pick from.
 
-## How far to trust this
+## Limits of this test
 
-- The signal and trade count without risk rules were recomputed with separate code: 9,089.7 points and 1,641 trades, an
-  exact match. There are 26 automated tests, including one that changes future prices and checks nothing earlier moves.
-- "Tick" is rebuilt from 1-minute highs and lows. The assumed order inside a minute matters for T1 and T2: T1-A is 4.6
-  points a day one way and 0.6 the other. On the 75 days with 15-second data, the order used here was the closer one.
-- Index prices stand in for futures prices. The gap between them, margin and margin calls are not modelled.
-- Taxes on profit are not included.
+- The option prices are a free public copy of broker data, not checked against NSE records. One of the 988 days had no usable prices.
+- There are no bid and ask prices, so slippage is an assumption.
+- Tick checks are rebuilt from 1-minute highs and lows.
+- Margin is not modelled. Selling 20 lots may need more than ₹32 lakh; check this with your broker.
+- Quantity is fixed at 1,300 and profits are not reinvested. Income tax is not included.
+
+## Checks
+
+- The run without risk rules was recomputed from the raw files with separate code: 3,709.45 points and 1,645 trades, an
+  exact match.
+- 36 automated tests, including one that changes future prices and confirms that no earlier trade moves.
+- Option prices were compared with the index on every day: call minus put stays in line with index minus strike, and the
+  at-the-money options lose their value on the correct weekly expiry day, Thursday until August 2025 and Tuesday since.
+
+## Questions that decide the next version
+
+1. Are the 40, 45 and 100 points measured on the index or on the option premium?
+2. Do you sell the nearest weekly expiry every day, including on expiry day?
+3. What slippage do your real fills show? A few contract notes would settle it.
+4. After a stop, may the next SMA flip open a new trade that day?
+5. Is ₹32 lakh the capital behind the 2% and 5% limits?
+
+Every assumption is in the [requirements register](../docs/requirements_register.md).
 
 ## Other charts
+
+These use trailing stops measured on the index.
 
 ![Drawdown](charts/02_drawdown.png)
 ![Monthly returns](charts/03_monthly_returns.png)
 ![Trade distribution](charts/05_trade_distribution.png)
 ![Profit factor](charts/06_profit_factor.png)
+![Cadence](charts/07_cadence.png)
 ![Trailing](charts/08_trailing.png)
+![Whipsaw](charts/09_whipsaw.png)
 ![Risk and return](charts/10_risk_return.png)

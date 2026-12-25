@@ -1,19 +1,19 @@
 # NIFTY SMA backtest
 
-Research platform for an intraday NIFTY strategy: enter at 10:15 on the side of the 22-period SMA of 30-minute candles,
-reverse when a candle closes across it, square off at 15:15, with trade-loss, daily-loss and trailing-stop rules on
+Research platform for an intraday NIFTY option-selling strategy. At 10:15 it compares the last 30-minute candle with its
+22-period SMA and sells the at-the-money put (above) or call (below). It reverses when a candle closes across the SMA and squares off at 15:15, with trade-loss, daily-loss and trailing-stop rules on
 configurable monitoring cadences. **Research only. There is no live or paper trading code.**
 
-- [First results](results/REPORT.md)
+- [Results](results/REPORT.md)
 - [Requirements register](docs/requirements_register.md): open questions and the assumptions used meanwhile
 
 ## Run it
 
 ```bash
 pip install -r requirements.txt
-./scripts/fetch_data.sh          # about 60 MB of public 1-minute NIFTY 50 candles
+./scripts/fetch_data.sh          # about 0.8 GB: 1-minute NIFTY 50 index and option candles
 python -m pytest
-python run_all.py                # 60 runs, under a minute; rewrites results/
+python run_all.py                # 108 runs, about a minute; rewrites results/
 python scripts/check_tick_approximation.py
 ```
 
@@ -27,15 +27,19 @@ The trade logs are not committed, apart from `results/baseline_trades.csv`; `run
 
 | File | Does |
 |---|---|
-| `nifty_sma/data.py` | Load, validate, build 30-minute candles and SMA signals |
+| `nifty_sma/data.py` | Load, validate, build 30-minute candles and SMA signals, look up option prices |
+| `scripts/build_options.py` | Turn the raw option files into one file per day, by strike |
 | `nifty_sma/risk.py` | Trade loss, daily loss and trailing stop, each independent |
 | `nifty_sma/engine.py` | Order of events, entries, flips, exits, fills |
-| `nifty_sma/costs.py` | Futures charges by date |
+| `nifty_sma/costs.py` | Options and futures charges by date |
 | `nifty_sma/metrics.py`, `whipsaw.py` | Performance and whipsaw analysis |
 | `nifty_sma/experiments.py` | Experiment matrix, walk-forward, regimes, saved records |
 | `nifty_sma/charts.py` | Report charts |
 
-Experiment names: `T3-D` is trailing stop T3 on cadence D. `S-` is a sensitivity run, `P-` uses the other intrabar order,
-`H-` covers April 2017 to December 2022.
+Experiment names: `T3-D` is trailing stop T3 on cadence D, with points measured on the index; `T3-Dp` measures them on
+the option premium. `S-` is a sensitivity run, `P-` uses the other intrabar order,
+`H-` covers November 2021 to November 2022.
 
-Data: [technovusin/nifty50-historical-data](https://github.com/technovusin/nifty50-historical-data), MIT licence.
+Data: [index candles](https://github.com/technovusin/nifty50-historical-data) (MIT licence) and
+[option candles](https://github.com/Ved-Aghera-15/dhan-nifty-sensex-options-1min) (shared as-is, collected from DhanHQ).
+Neither is stored in this repository.
