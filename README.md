@@ -1,8 +1,9 @@
 # NIFTY SMA backtest
 
-Research platform for an intraday NIFTY option-selling strategy. At 10:15 it compares the last 30-minute candle with its
-22-period SMA and sells the at-the-money put (above) or call (below). It reverses when a candle closes across the SMA and squares off at 15:15, with trade-loss, daily-loss and trailing-stop rules on
-configurable monitoring cadences. **Research only. There is no live or paper trading code.**
+Research platform for an intraday NIFTY option-selling strategy. At 10:15 it compares the last 30-minute candle with
+its 22-period SMA and sells the at-the-money put (above) or call (below). It reverses when a candle closes across the
+SMA and squares off at 15:15, with trade-loss, daily-loss and trailing-stop rules on configurable monitoring cadences.
+**Research only. There is no live or paper trading code.**
 
 - [Results](results/REPORT.md)
 - [Requirements register](docs/requirements_register.md): open questions and the assumptions used meanwhile

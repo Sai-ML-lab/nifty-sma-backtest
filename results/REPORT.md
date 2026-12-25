@@ -1,6 +1,6 @@
 # NIFTY SMA strategy: ATM option selling backtest
 
-**Selling ATM options, the strategy made ₹23.4 lakh after costs on ₹32 lakh over four years, about 18% a year before compounding.** The profit is thin: it is not statistically reliable, and it disappears if each fill is about half a point worse than assumed.
+**Selling ATM options, the strategy made ₹23.4 lakh after costs on ₹32 lakh over four years, about 18% a year before compounding.** The profit is thin: it is not statistically reliable, and it almost disappears if each fill is half a point worse than assumed.
 
 The test covers 14 November 2022 to 13 November 2026 (988 trading days) and uses real 1-minute NIFTY option prices. A close above the SMA sells the at-the-money put; a close below sells the at-the-money call. Each trade uses the nearest weekly expiry, including on expiry day.
 
