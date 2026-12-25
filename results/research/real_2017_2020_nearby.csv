@@ -1,0 +1,45 @@
+version,prices,slippage,net,worst_fall,win_rate,trades
+"30-minute, 22 SMA, first entry 10:15",of the time,0.5,11.92,5.7,48.72,975.0
+"30-minute, 22 SMA, first entry 10:15",of the time,1.0,-0.37,10.32,46.46,975.0
+"30-minute, 22 SMA, first entry 10:15",today's points,0.5,38.59,5.22,50.15,975.0
+"30-minute, 22 SMA, first entry 10:15",today's points,1.0,22.4,5.45,48.72,975.0
+"5-minute, 22 SMA, first entry 10:15",of the time,0.5,10.78,7.87,38.24,2369.0
+"5-minute, 22 SMA, first entry 10:15",of the time,1.0,-20.37,22.2,35.37,2369.0
+"5-minute, 22 SMA, first entry 10:15",today's points,0.5,49.13,7.98,43.81,2365.0
+"5-minute, 22 SMA, first entry 10:15",today's points,1.0,18.87,13.17,42.55,2364.0
+"5-minute, 132 SMA, first entry 10:15",of the time,0.5,8.7,5.98,43.38,1247.0
+"5-minute, 132 SMA, first entry 10:15",of the time,1.0,-6.6,11.14,40.58,1247.0
+"5-minute, 132 SMA, first entry 10:15",today's points,0.5,30.95,6.71,47.87,1243.0
+"5-minute, 132 SMA, first entry 10:15",today's points,1.0,14.88,8.53,46.5,1243.0
+"15-minute, 44 SMA, first entry 10:15",of the time,0.5,18.93,6.57,48.29,1052.0
+"15-minute, 44 SMA, first entry 10:15",of the time,1.0,6.22,10.97,46.58,1052.0
+"15-minute, 44 SMA, first entry 10:15",today's points,0.5,46.68,3.47,50.48,1052.0
+"15-minute, 44 SMA, first entry 10:15",today's points,1.0,30.91,5.27,49.33,1052.0
+"30-minute, 33 SMA, first entry 10:15",of the time,0.5,20.08,4.26,51.07,891.0
+"30-minute, 33 SMA, first entry 10:15",of the time,1.0,9.64,6.31,49.38,891.0
+"30-minute, 33 SMA, first entry 10:15",today's points,0.5,40.65,3.8,51.63,891.0
+"30-minute, 33 SMA, first entry 10:15",today's points,1.0,24.07,5.56,49.94,891.0
+"60-minute, 22 SMA, first entry 10:15",of the time,0.5,15.77,4.33,53.06,769.0
+"60-minute, 22 SMA, first entry 10:15",of the time,1.0,7.12,5.88,51.24,769.0
+"60-minute, 22 SMA, first entry 10:15",today's points,0.5,34.64,4.97,51.76,769.0
+"60-minute, 22 SMA, first entry 10:15",today's points,1.0,21.84,6.87,50.33,769.0
+"final rules, average of 54",of the time,0.5,8.7,5.75,46.6,1018.41
+"final rules, average of 54",of the time,1.0,-4.21,11.39,44.59,1018.41
+"final rules, average of 54",today's points,0.5,23.97,5.87,48.49,1017.69
+"final rules, average of 54",today's points,1.0,8.5,8.62,46.85,1017.37
+"no band, average of 54",of the time,0.5,6.2,4.87,44.02,1035.81
+"no band, average of 54",of the time,1.0,-6.73,10.34,42.1,1035.81
+"no band, average of 54",today's points,0.5,24.4,6.27,46.9,1035.44
+"no band, average of 54",today's points,1.0,8.41,8.75,45.41,1035.39
+"no entry checks, average of 54",of the time,0.5,2.76,9.09,45.21,1443.89
+"no entry checks, average of 54",of the time,1.0,-15.82,20.33,43.21,1443.83
+"no entry checks, average of 54",today's points,0.5,20.24,8.86,47.61,1442.2
+"no entry checks, average of 54",today's points,1.0,-0.65,14.13,46.07,1442.11
+"trail +40/28/12, average of 54",of the time,0.5,8.92,5.46,45.86,1018.41
+"trail +40/28/12, average of 54",of the time,1.0,-4.34,10.66,43.82,1018.41
+"trail +40/28/12, average of 54",today's points,0.5,22.46,6.47,43.66,1017.69
+"trail +40/28/12, average of 54",today's points,1.0,7.57,9.41,42.35,1017.37
+"refined version, average of 54",of the time,0.5,-3.69,10.46,38.92,1845.41
+"refined version, average of 54",of the time,1.0,-27.66,29.44,36.86,1845.17
+"refined version, average of 54",today's points,0.5,13.58,11.29,39.17,1835.81
+"refined version, average of 54",today's points,1.0,-11.88,21.05,37.92,1833.22

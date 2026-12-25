@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Download the public price data this project uses (about 0.8 GB) and prepare the option files.
+# Download the public price data this project uses (about 1.1 GB) and prepare the option files.
 #  - 1-minute NIFTY 50 index candles: technovusin/nifty50-historical-data (MIT)
 #  - 1-minute NIFTY option candles:   Ved-Aghera-15/dhan-nifty-sensex-options-1min (free to use, as-is, from DhanHQ)
+#  - 1-minute NIFTY option candles, 2017 to 2020, monthly expiries: Aparna Bhat, Zenodo 10899828 (CC0)
 #  - daily India VIX, 2010 to Apr 2023: Gaurav7888/Predicting_Market_Volatility (for estimated 2017-2021 option prices)
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -34,3 +35,14 @@ mkdir -p "$root/data/raw/india-vix"
 curl -fSL -o "$root/data/raw/india-vix/NSE_INDIAVIX_1D.csv" \
   "https://raw.githubusercontent.com/Gaurav7888/Predicting_Market_Volatility/main/NSE_INDIAVIX%2C%201D.csv"
 echo "02f34641dda52bec988c60ff728ed2e79c3253d2e48b2af73f27549de6d3f348  $root/data/raw/india-vix/NSE_INDIAVIX_1D.csv" | sha256sum -c -
+
+older="$root/data/raw/bhat-2017-2020"
+mkdir -p "$older"
+zenodo=https://zenodo.org/api/records/10899828/files
+curl -fSL -C - -o "$older/options.zip" "$zenodo/Nifty%20Options%20Data.zip/content"
+curl -fSL -C - -o "$older/spot_futures.zip" "$zenodo/Nifty%20spot%20and%20futures%20data.zip/content"
+md5sum -c - <<SUMS
+717d15361af52d1d654b4909d998967e  $older/options.zip
+240aecc77a7275ec2f05a092b976bf91  $older/spot_futures.zip
+SUMS
+python3 "$root/scripts/build_monthly_options.py"

@@ -32,31 +32,71 @@ By year from November 2021: 6.6, 8.2, 17.9, 12.2, 14.3. 36 of 49 months made mon
 
 | Test | Net | Trades | Win rate |
 |---|---|---|---|
+| **Jan 2017 to Dec 2020 (957 days), real monthly-expiry prices, in today's points** | **+38.6, about 10.0 a year** | 975 | 50% |
 | 14 days published later, 16 Nov to 4 Dec 2026, real prices | +3.1 | 18 | 56% |
-| May 2017 to Nov 2021 (4.5 years), estimated prices, in today's points | +26.5, about 5.9 a year | 1,452 | 49% |
+| May 2017 to Nov 2021 (4.5 years), estimated weekly prices, in today's points | +26.5, about 5.9 a year | 1,452 | 49% |
 | The same at the prices of the time | +22.8, about 5.1 a year | 1,452 | 50% |
 | The same in today's points, 1 point of slippage | +8.0 | 1,452 | 47% |
 
-The older option prices are estimated from the index and India VIX (`research/older_data.py`), because real ones are not in
-this project. On the 343 days where both exist, the final rules made 15.7 on estimated and 12.7 on real prices, so the
-estimate is somewhat generous. An error of 1 point a trade would change the older result by about 19.
+"In today's points" means every day is rescaled so that NIFTY opens at 24,000. It was between about 7,700 and 14,000 in
+2017 to 2020, so at the prices of the time the same 1,300 units were a smaller position and 0.5 points of slippage weighed
+more.
+
+The estimated prices come from the index and India VIX (`research/older_data.py`). On the 343 days of 2021 to 2023 where
+real weekly prices also exist, the final rules made 15.7 on estimated and 12.7 on real prices.
+
+### Real option prices from 2017 to 2020
+
+`research/monthly_data.py` ran the final rules once on real 1-minute prices
+([Bhat, Zenodo 10899828](https://zenodo.org/records/10899828), CC0). Nothing was tuned on them.
+
+| Jan 2017 to Dec 2020 | In today's points: net | At 1 point slippage | Worst fall | Win rate | At the prices of the time: net |
+|---|---|---|---|---|---|
+| **Final rules** | **38.6** | **22.4** | **5.2** | **50%** | **11.9** |
+| Final rules, average of 54 nearby versions | 24.0 | 8.5 | 5.9 | 48% | 8.7 |
+| Without the entry checks | 29.1 | 6.7 | 6.7 | 49% | 5.1 |
+| Refined version with the entry checks | 36.8 | 23.0 | 5.8 | 45% | 12.2 |
+| Refined version | 28.3 | 6.2 | 9.4 | 42% | -1.0 |
+| Refined version, average of 54 nearby versions | 13.6 | -11.9 | 11.3 | 39% | -3.7 |
+| Original rules with tick stops | 22.1 | 2.4 | 13.4 | 42% | -10.0 |
+
+- **The rules held up, and in the same order as in 2022 to 2026.** By calendar year: 3.3, 4.2, 16.7 and 14.4. 35 of 47
+  months made money. At the prices of the time the years were -4.1, 3.3, 2.2 and 10.5.
+- **The average of nearby versions is the better guide: 24.0, or about 6 a year.** The exact rules were lucky here too, by
+  about 15, as they were in 2022 to 2026 (52.6 against 38.5).
+- **The entry checks earned their place:** over the 54 nearby versions they add 3.7, or 9.2 at 1 point of slippage. The
+  wider trail adds 1.5 and lifts the win rate from 44% to 48%. The band makes no clear difference (-0.4 in today's points,
+  +2.5 at the prices of the time).
+- **Slippage decides here too.** At the prices of the time and 1 point of slippage the final rules made -0.4.
+- **The stop is not a guarantee.** On 20 Mar 2020 the price jumped past it and one trade lost ₹73,780 in today's points,
+  2.3 times the ₹32,000 limit. The worst day lost ₹1.33 lakh.
+
+The source has monthly expiries only. Until weekly NIFTY options began on 11 Feb 2019
+([NSE](https://nsearchives.nseindia.com//web/sites/default/files/2019-11/PR_1_110219.pdf)), the monthly option was the
+nearest one, so those 491 days are exactly what the rules would have sold: 9.5, or 3.0 at 1 point of slippage, and -2.0 at
+the prices of the time. The later 466 days made 29.1 (19.4), and 13.9 at the prices of the time. In the last five days
+before a monthly expiry, when it is also the weekly one, real prices gave 18.4 and estimated ones 11.1, so the estimates
+were not too generous there. Two more limits: 45 entries were skipped for lack of a price, and I had already seen results
+on estimated prices for these years, so the test is not fully blind.
 
 ### 5-minute candles
 
 They do not help. What matters is how far back the average looks, about 11 hours or more, not the candle size.
 
-| Final rules on | Trades | Net | Net at 1 point slippage | 2017-2021, estimated |
-|---|---|---|---|---|
-| **30-minute, 22 SMA** | 1,238 | **52.6** | **37.0** | 26.5 |
-| 5-minute, 22 SMA | 3,021 | 16.3 | -25.3 | 32.6 |
-| 5-minute, 132 SMA (the same 11 hours) | 1,503 | 44.7 | 24.5 | 23.0 |
-| 15-minute, 44 SMA (the same 11 hours) | 1,321 | 45.5 | 28.7 | 45.2 |
-| 30-minute, 33 SMA | 1,143 | 49.7 | 36.4 | 33.4 |
-| 60-minute, 22 SMA | 1,036 | 45.3 | 32.5 | 26.9 |
+| Final rules on | Trades | Net | Net at 1 point slippage | 2017-2020, real (at 1 point) | 2017-2021, estimated |
+|---|---|---|---|---|---|
+| **30-minute, 22 SMA** | 1,238 | **52.6** | **37.0** | 38.6 (22.4) | 26.5 |
+| 5-minute, 22 SMA | 3,021 | 16.3 | -25.3 | 49.1 (18.9) | 32.6 |
+| 5-minute, 132 SMA (the same 11 hours) | 1,503 | 44.7 | 24.5 | 31.0 (14.9) | 23.0 |
+| 15-minute, 44 SMA (the same 11 hours) | 1,321 | 45.5 | 28.7 | 46.7 (30.9) | 45.2 |
+| 30-minute, 33 SMA | 1,143 | 49.7 | 36.4 | 40.6 (24.1) | 33.4 |
+| 60-minute, 22 SMA | 1,036 | 45.3 | 32.5 | 34.6 (21.8) | 26.9 |
 
-The 5-minute 22 SMA trades 2.4 times as often, so it loses 25.3 at 1 point of slippage (and 15.4 in 2017-2021). As a
-helper it does not add anything either: entering only when it agrees with the 30-minute side gives less in 2022-2026, and
-leaving when it turns loses money (next table).
+The older years are in today's points. The 5-minute 22 SMA did better than the 30-minute one in 2017-2020 at 0.5 points of
+slippage, but not at 1 point, and at the prices of the time it lost 20.4 there at 1 point. It trades 2.4 times as often,
+so it also loses 25.3 at 1 point of slippage in 2022-2026 (and 15.4 on the estimated 2017-2021 prices). As a helper it
+does not add anything either: entering only when it agrees with the 30-minute side gives less in 2022-2026, and leaving
+when it turns loses money (next table).
 
 ### One change at a time
 
@@ -105,7 +145,8 @@ versions: six candle and SMA pairs that look back about 11 hours, and nine start
   distance of 20 points or more, a trade stop near 1%. The 100 best on real prices made 36.7 on the estimated
   2017-2021 prices, against 22.7 for the average rule set. The final rules sit in the middle of these ranges.
 - The entry checks added 8.2 when they were first tested on one version. Averaged over nearby versions they add nothing in
-  2022-2026 except a smaller worst fall. They add about 6 in 2017-2021, so they stay.
+  2022-2026 except a smaller worst fall. They add about 6 on the estimated 2017-2021 prices and 3.7 on the real 2017-2020
+  ones, so they stay.
 
 ### Size and a hedge
 
@@ -131,11 +172,9 @@ versions: six candle and SMA pairs that look back about 11 hours, and nine start
 
 1. Measure real slippage. Each 0.1 point a side is worth about 3 over four years.
 2. Freeze these rules and paper trade them for 2 to 3 months, without further tuning.
-3. Test the frozen rules once on real 2017-2020 option prices
-   ([Bhat, Zenodo 10899828](https://zenodo.org/records/10899828), monthly expiries).
-4. Settle the hedge and check its margin with the broker before trading real money.
+3. Settle the hedge and check its margin with the broker before trading real money.
 
-More tuning on the same five years is not on the list: it now mostly adds luck.
+More tuning is not on the list: it now mostly adds luck, and the 2017-2020 prices are no longer unseen.
 
 # Earlier stages
 
@@ -206,7 +245,8 @@ How far to trust it:
   of 22.3 against 20.8. The chosen limits gave the best result of all 81. "3 of 4" was also picked from a few ways to
   combine the checks after seeing those years.
 - **The direction has outside support.** On May 2017 to Nov 2021, with estimated option prices in today's points, the
-  checks raise the refined version from 24.8 to 29.0 (`older_data.csv`).
+  checks raise the refined version from 24.8 to 29.0 (`older_data.csv`). On real 2017 to 2020 prices they raise it from
+  28.3 to 36.8.
 - Of 77 single filters, 10 beat no filter in the tuning years and only 1 of them also did in the last two.
 - Two learned filters, trained on earlier quarters only, did not help over four years (34.7 and 37.0 against 38.0).
 - Stops set as a share of the premium (20% to 75%) did not beat the fixed 1% in the tuning years.
@@ -272,7 +312,9 @@ expiry day. 1,300 units (20 lots) then need ₹32 to 38 lakh, which already uses
 - `research/refined.py`: stress cases and position size.
 - `research/fast.py`: a compiled copy of the engine for wide searches. It matches the engine trade by trade on seven
   settings and is only used to search; the final rules' figures come from the engine itself (`research/final.py`).
-- `research/wide_tests.py`: candles, one change at a time, and random rule sets. `research/older_data.py`: 2017 to 2021.
+- `research/wide_tests.py`: candles, one change at a time, and random rule sets.
+- `research/older_data.py`: 2017 to 2021 on estimated prices. `research/monthly_data.py`: 2017 to 2020 on real ones
+  (`real_2017_2020.csv` from the engine, `real_2017_2020_nearby.csv` from the compiled copy).
 
 ## Reproduce
 
@@ -283,6 +325,8 @@ python research/refined.py
 python research/filters.py
 python research/final.py
 python research/older_data.py
+python research/monthly_data.py
+python research/monthly_data.py nearby
 python research/wide_tests.py candles
 python research/wide_tests.py changes
 python research/wide_tests.py random               # about 6 minutes

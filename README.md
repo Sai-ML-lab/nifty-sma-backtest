@@ -13,7 +13,7 @@ SMA and squares off at 15:15, with trade-loss, daily-loss and trailing-stop rule
 
 ```bash
 pip install -r requirements.txt
-./scripts/fetch_data.sh          # about 0.8 GB: 1-minute NIFTY 50 index and option candles
+./scripts/fetch_data.sh          # about 1.1 GB: 1-minute NIFTY 50 index and option candles
 python -m pytest
 python run_all.py                # 108 runs, about a minute; rewrites results/
 python scripts/check_tick_approximation.py
@@ -31,6 +31,7 @@ The trade logs are not committed, apart from `results/baseline_trades.csv`; `run
 |---|---|
 | `nifty_sma/data.py` | Load, validate, build 30-minute candles and SMA signals, look up option prices |
 | `scripts/build_options.py` | Turn the raw option files into one file per day, by strike |
+| `scripts/build_monthly_options.py` | The same for the real 2017 to 2020 prices, monthly expiries |
 | `nifty_sma/risk.py` | Trade loss, daily loss and trailing stop, each independent |
 | `nifty_sma/engine.py` | Order of events, entries, flips, exits, fills |
 | `nifty_sma/checks.py` | Optional entry checks, used by the final rules only |
@@ -44,5 +45,6 @@ Experiment names: `T3-D` is trailing stop T3 on cadence D, with points measured 
 `H-` covers November 2021 to November 2022.
 
 Data: [index candles](https://github.com/technovusin/nifty50-historical-data) (MIT licence),
-[option candles](https://github.com/Ved-Aghera-15/dhan-nifty-sensex-options-1min) (shared as-is, collected from DhanHQ) and
+[option candles](https://github.com/Ved-Aghera-15/dhan-nifty-sensex-options-1min) (shared as-is, collected from DhanHQ),
+[2017 to 2020 option candles](https://zenodo.org/records/10899828) by Aparna Bhat (CC0) and
 [daily India VIX](https://github.com/Gaurav7888/Predicting_Market_Volatility). None is stored in this repository.
