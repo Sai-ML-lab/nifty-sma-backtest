@@ -1,0 +1,47 @@
+{
+ "configs": 1620,
+ "share_profitable": 0.619,
+ "median_net": 3.7,
+ "best_in_hindsight": 41.8,
+ "best_so_far_each_quarter": {
+  "net_lakh": 23.4,
+  "t": 1.48,
+  "drawdown_lakh": 9.6,
+  "different_picks": 4
+ },
+ "average_of_top_50_each_quarter": {
+  "net_lakh": 9.0,
+  "t": 0.66,
+  "drawdown_lakh": 11.1
+ },
+ "probability_of_overfitting": 0.48,
+ "daily_picker": {
+  "penalty_30": {
+   "net_lakh": 24.1,
+   "t": 1.43,
+   "drawdown_lakh": 13.9
+  },
+  "penalty_300": {
+   "net_lakh": 27.2,
+   "t": 1.69,
+   "drawdown_lakh": 11.7
+  },
+  "penalty_3000": {
+   "net_lakh": 24.9,
+   "t": 1.57,
+   "drawdown_lakh": 9.3
+  }
+ },
+ "perfect_foresight_daily_pick": {
+  "54_configs": {
+   "net_lakh": 266.9,
+   "t": 17.66,
+   "drawdown_lakh": 3.2
+  },
+  "all_configs": {
+   "net_lakh": 532.9,
+   "t": 42.59,
+   "drawdown_lakh": 0.4
+  }
+ }
+}

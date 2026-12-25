@@ -6,6 +6,7 @@ SMA and squares off at 15:15, with trade-loss, daily-loss and trailing-stop rule
 **Research only. There is no live or paper trading code.**
 
 - [Results](results/REPORT.md)
+- [Refinement and reinforcement learning](results/research/RESEARCH.md)
 - [Requirements register](docs/requirements_register.md): open questions and the assumptions used meanwhile
 
 ## Run it

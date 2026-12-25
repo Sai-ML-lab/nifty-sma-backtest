@@ -1,0 +1,7 @@
+# Candidate refinement, applied on top of base.yaml. Chosen after seeing the 2022-2026 results, so it still
+# has to prove itself on new data. See results/research/RESEARCH.md.
+strategy: {candle_minutes: 30, sma_period: 22, after_trade_stop: next_flip, after_trailing_stop: next_flip}
+risk:
+  trade_loss: {pct: 0.01, cadence: tick}
+  daily_loss: {pct: 0.05, cadence: tick}
+  trailing: {enabled: true, basis: premium, activation: 40, lock: 28, distance: 12, update_cadence: tick, trigger_cadence: tick}

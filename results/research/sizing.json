@@ -1,0 +1,86 @@
+{
+ "refined": [
+  {
+   "multiple": 1,
+   "fixed_end": 70.0,
+   "fixed_worst_fall": 10.1,
+   "worst_day": -1.3,
+   "compounded_end": 95.3,
+   "compounded_worst_fall_pct": 27.8
+  },
+  {
+   "multiple": 2,
+   "fixed_end": 107.9,
+   "fixed_worst_fall": 20.2,
+   "worst_day": -2.7,
+   "compounded_end": 235.1,
+   "compounded_worst_fall_pct": 48.8
+  },
+  {
+   "multiple": 3,
+   "fixed_end": 145.9,
+   "fixed_worst_fall": 30.4,
+   "worst_day": -4.0,
+   "compounded_end": 479.7,
+   "compounded_worst_fall_pct": 64.4
+  },
+  {
+   "multiple": 4,
+   "fixed_end": 183.8,
+   "fixed_worst_fall": 40.5,
+   "worst_day": -5.3,
+   "compounded_end": 809.3,
+   "compounded_worst_fall_pct": 75.8
+  },
+  {
+   "multiple": 5.7,
+   "fixed_end": 248.4,
+   "fixed_worst_fall": 57.7,
+   "worst_day": -7.6,
+   "compounded_end": 1268.1,
+   "compounded_worst_fall_pct": 88.0
+  }
+ ],
+ "refined, slippage 1.0": [
+  {
+   "multiple": 1,
+   "fixed_end": 49.7,
+   "fixed_worst_fall": 11.8,
+   "worst_day": -1.4,
+   "compounded_end": 50.6,
+   "compounded_worst_fall_pct": 31.4
+  },
+  {
+   "multiple": 2,
+   "fixed_end": 67.5,
+   "fixed_worst_fall": 23.5,
+   "worst_day": -2.7,
+   "compounded_end": 66.1,
+   "compounded_worst_fall_pct": 54.0
+  },
+  {
+   "multiple": 3,
+   "fixed_end": 85.2,
+   "fixed_worst_fall": 35.3,
+   "worst_day": -4.1,
+   "compounded_end": 71.2,
+   "compounded_worst_fall_pct": 69.8
+  },
+  {
+   "multiple": 4,
+   "fixed_end": 102.9,
+   "fixed_worst_fall": 47.1,
+   "worst_day": -5.4,
+   "compounded_end": 63.2,
+   "compounded_worst_fall_pct": 80.6
+  },
+  {
+   "multiple": 12.3,
+   "fixed_end": 250.2,
+   "fixed_worst_fall": 144.8,
+   "worst_day": -16.6,
+   "compounded_end": 0.0,
+   "compounded_worst_fall_pct": 100.0
+  }
+ ]
+}
