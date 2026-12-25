@@ -1,0 +1,38 @@
+data:
+  root: data/raw/nifty50-historical-data
+  start: '2022-12-26'
+  end: '2026-12-24'
+strategy:
+  candle_minutes: 30
+  sma_period: 22
+  session_open: 09:15
+  entry_time: '10:15'
+  square_off_time: '15:15'
+  after_trade_stop: next_flip
+  after_trailing_stop: next_flip
+position:
+  quantity: 1300
+  capital: 3200000
+risk:
+  trade_loss:
+    enabled: true
+    pct: 0.02
+    cadence: tick
+  daily_loss:
+    enabled: true
+    pct: 0.05
+    cadence: tick
+  trailing:
+    enabled: true
+    activation: 40
+    lock: 28
+    distance: 12
+    update_cadence: 15
+    trigger_cadence: 15
+execution:
+  delay_minutes: 0
+  slippage_points: 1.0
+  intrabar_path: adverse_first
+costs:
+  enabled: true
+  brokerage_per_order: 20
