@@ -21,7 +21,8 @@ strategy:
 
 position:
   # short_atm_option: bullish sells the at-the-money put, bearish sells the at-the-money call.
-  #   A (R1): nearest weekly expiry, including on expiry day itself; strike nearest the index, fixed at entry.
+  #   Confirmed (R1): nearest weekly expiry, including on expiry day itself.
+  #   A: the strike nearest the index, fixed at entry.
   # futures: long or short, priced from the index.
   instrument: short_atm_option
   quantity: 1300             # A (R2): "1300 Q" read as 1,300 units (20 lots of 65)
@@ -38,7 +39,7 @@ risk:
     cadence: 15
   trailing:
     enabled: true
-    basis: index             # A (R6): points measured on the "index" or on the option "premium"
+    basis: premium           # confirmed (R6): points on the option "premium"; "index" is kept for comparison
     activation: 100
     lock: 90
     distance: 10

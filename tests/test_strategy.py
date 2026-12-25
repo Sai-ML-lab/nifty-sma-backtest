@@ -261,6 +261,7 @@ def option_session(index_moves, signals, premium, missing=()):
 
 
 OPT = {"position": {"instrument": "short_atm_option"}}
+ON_INDEX = {"trailing": {"basis": "index"}}
 
 
 def test_bullish_sells_atm_put_and_flip_sells_atm_call_at_the_new_strike():
@@ -285,9 +286,9 @@ def test_trade_loss_is_on_the_premium():
 def test_trailing_basis_index_or_premium():
     # The index gains 120 then falls back to 105 while the premium only falls from 100 to 60.
     s = option_session({70: 20130, 80: 20115}, {}, {("put", 20000): (100, {70: 60})})
-    on_index = run(s, **OPT)[0]
+    on_index = run(s, **OPT, risk=ON_INDEX)[0]
     assert (on_index.exit_reason, on_index.exit_minute, on_index.points) == ("trailing_stop", 90, 40)
-    assert run(s, **OPT, risk={"trailing": {"basis": "premium"}})[0].exit_reason == "day_end"
+    assert run(s, **OPT)[0].exit_reason == "day_end"
 
 
 def test_tick_trailing_on_index_fills_at_the_matching_premium():
@@ -295,7 +296,9 @@ def test_tick_trailing_on_index_fills_at_the_matching_premium():
     # Minute 63: the index falls 40 while the premium rises 20. The stop, 110 up, is met a quarter of the way.
     s.open[63], s.high[63], s.low[63], s.close[63] = 20130, 20130, 20090, 20090
     s.options.prices[1, 0, 63] = [50, 70, 50, 70]
-    t = run(s, **OPT, risk=cadence("tick"))[0]
+    risk = cadence("tick")
+    risk["trailing"]["basis"] = "index"
+    t = run(s, **OPT, risk=risk)[0]
     assert (t.exit_reason, t.exit_price) == ("trailing_stop", 55)
 
 

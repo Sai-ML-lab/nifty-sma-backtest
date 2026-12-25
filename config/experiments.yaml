@@ -1,5 +1,5 @@
-# Named changes to config/base.yaml. Each trailing setting is run with its points measured on the index (T1-A)
-# and on the option premium (T1-Ap).
+# Named changes to config/base.yaml. Each trailing setting is run with its points measured on the option
+# premium (T1-A) and, for comparison, on the index (T1-Ai).
 trailing:
   T1: {activation: 40, lock: 28, distance: 12}
   T2: {activation: 45, lock: 33, distance: 12}
@@ -25,6 +25,7 @@ sensitivity:
   no_risk_rules_inverted:
     strategy: {invert_signal: true}
     risk: {trade_loss: {enabled: false}, daily_loss: {enabled: false}, trailing: {enabled: false}}
+  trailing_on_index: {risk: {trailing: {basis: index}}}
   no_trailing_stop: {risk: {trailing: {enabled: false}}}
   capital_50_lakh: {position: {capital: 5000000}}
   zero_costs: {costs: {enabled: false}, execution: {slippage_points: 0.0}}

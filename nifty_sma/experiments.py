@@ -86,7 +86,7 @@ def cadence_change(c: dict) -> dict:
 
 def matrix(base: dict, spec: dict) -> dict[str, dict]:
     return {f"{t}-{c}{suffix}": config.override(config.override(base, trailing_change({**tv, "basis": basis})), cadence_change(cv))
-            for suffix, basis in (("", "index"), ("p", "premium"))
+            for suffix, basis in (("", "premium"), ("i", "index"))
             for t, tv in spec["trailing"].items() for c, cv in spec["cadences"].items()}
 
 
