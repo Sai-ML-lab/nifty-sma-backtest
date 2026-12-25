@@ -79,6 +79,21 @@ How far to trust it:
 Files: `research/filters.py`, `research/older_data.py`, `filters.csv`, `premium_stops.csv`, `entry_checks.csv`,
 `entry_checks_older_data.csv`. The learned filters were a one-off check and are not in the code.
 
+### Entry checks with a later start
+
+Same limits, not re-tuned. Four years, ₹ lakh, from `research/start_times.py` and `start_times.csv`.
+
+| First entry | Checks | Net | Net at 1 point slippage | Worst fall | Win rate |
+|---|---|---|---|---|---|
+| 10:15 | none | 38.0 | 17.7 | 10.1 | 45% |
+| **10:15** | **3 of 4** | **46.2** | **29.3** | **8.5** | **47%** |
+| 10:45 | none | 36.8 | 16.3 | 5.5 | 46% |
+| 10:45 | 3 of 4 | 38.3 | 21.0 | 4.7 | 47% |
+| 09:45 | 3 of 4 | 32.7 | 16.5 | 5.4 | 45% |
+| 11:15 | 3 of 4 | 26.9 | 8.1 | 5.2 | 47% |
+
+The two changes overlap rather than add up. The checks help at 09:45, 10:15 and 10:45, but not at 11:15.
+
 ## Why better selection does not get further
 
 - Ranking the 1,620 combinations on the first three years says nothing about their rank in the last year (rank
@@ -129,6 +144,7 @@ python research/analyse.py
 python research/refined.py
 python research/filters.py
 python research/older_data.py
+python research/start_times.py
 python research/rl_agent.py 1000 4000              # design period only
 python research/rl_agent.py 4000 --final
 python research/rl_agent.py 4000 --side-only --final
