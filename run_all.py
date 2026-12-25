@@ -38,7 +38,8 @@ def main() -> None:
     dates = [s.date for s in ex.sessions_for(base)]
     daily = pd.DataFrame({n: metrics.daily_net(runs[n][1], dates) for n in matrix})
     daily.to_csv(OUT / "daily_net.csv", float_format="%.2f", index_label="date")
-    wf = ex.walk_forward(daily, **spec["walk_forward"])
+    confirmed = [n for n in matrix if not n.endswith("i")]  # index-based trailing is a comparison only
+    wf = ex.walk_forward(daily[confirmed], **spec["walk_forward"])
     wf.to_csv(OUT / "walk_forward.csv", index=False, float_format="%.0f")
     cut = pd.Timestamp(spec["split"]["train_end"])
     split = pd.DataFrame({"train_net": daily[daily.index <= cut].sum(), "test_net": daily[daily.index > cut].sum()})

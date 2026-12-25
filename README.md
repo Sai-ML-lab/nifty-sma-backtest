@@ -37,8 +37,8 @@ The trade logs are not committed, apart from `results/baseline_trades.csv`; `run
 | `nifty_sma/experiments.py` | Experiment matrix, walk-forward, regimes, saved records |
 | `nifty_sma/charts.py` | Report charts |
 
-Experiment names: `T3-D` is trailing stop T3 on cadence D, with points measured on the index; `T3-Dp` measures them on
-the option premium. `S-` is a sensitivity run, `P-` uses the other intrabar order,
+Experiment names: `T3-D` is trailing stop T3 on cadence D, with points measured on the option premium;
+`T3-Di` measures them on the index, for comparison. `S-` is a sensitivity run, `P-` uses the other intrabar order,
 `H-` covers November 2021 to November 2022.
 
 Data: [index candles](https://github.com/technovusin/nifty50-historical-data) (MIT licence) and
