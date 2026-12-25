@@ -1,11 +1,146 @@
-# Refinement and reinforcement learning
+# Refinement research
 
-**Tighter risk rules look like a real improvement. Reinforcement learning is not, and nothing tested comes near
-₹2.5 crore on 1,300 units.** Written by hand from the files in this folder.
+**The final rules made ₹52.6 lakh after costs in four years, with 52% winning trades and a worst fall of ₹4.6 lakh. Plan
+on far less: about ₹5 to 10 lakh a year on 1,300 units, and only if real slippage stays near 0.5 points a side.**
+Written by hand from the files in this folder.
 
 Period: 14 Nov 2022 to 13 Nov 2026, ₹32 lakh, 1,300 units, 0.5 points of slippage a side, unless stated.
-All money is ₹ lakh after costs. No indicator was added, except in the
-entry checks section; elsewhere only the strategy's own settings were varied.
+All money is ₹ lakh after costs.
+
+## Final review (25 Dec 2026)
+
+### The final rules
+
+`config/final.yaml`, run by `research/final.py` in the main engine:
+
+- 30-minute candle against the 22 SMA. **The side changes only when a candle closes 0.05% beyond the SMA** (new).
+- Take a trade only if at least **3 of 4 entry checks** hold (see "Fewer stop-outs" below).
+- **Trailing stop: at +30 lock +10, then trail 20 points behind the best gain** (was +40/28/12).
+- 1% trade loss, 5% daily loss, first entry 10:15, square-off 15:15, next SMA flip after a stop (unchanged).
+
+| Case | Net | Worst fall | Win rate |
+|---|---|---|---|
+| **Final rules** | **52.6** | **4.6** | **52%** |
+| Slippage 0 / 1.0 / 1.5 points a side | 65.9 / 37.0 / 17.5 | 3.6 / 5.8 / 7.6 | 52% / 51% / 49% |
+| Every fill one minute late | 37.7 | 5.5 | 51% |
+| Other assumed price path inside a minute | 48.8 | 5.5 | 52% |
+| Refined version, for comparison | 38.0 | 10.1 | 45% |
+
+By year from November 2021: 6.6, 8.2, 17.9, 12.2, 14.3. 36 of 49 months made money.
+
+### Tests on days the rules were not chosen on
+
+| Test | Net | Trades | Win rate |
+|---|---|---|---|
+| 14 days published later, 16 Nov to 4 Dec 2026, real prices | +3.1 | 18 | 56% |
+| May 2017 to Nov 2021 (4.5 years), estimated prices, in today's points | +26.5, about 5.9 a year | 1,452 | 49% |
+| The same at the prices of the time | +22.8, about 5.1 a year | 1,452 | 50% |
+| The same in today's points, 1 point of slippage | +8.0 | 1,452 | 47% |
+
+The older option prices are estimated from the index and India VIX (`research/older_data.py`), because real ones are not in
+this project. On the 343 days where both exist, the final rules made 15.7 on estimated and 12.7 on real prices, so the
+estimate is somewhat generous. An error of 1 point a trade would change the older result by about 19.
+
+### 5-minute candles
+
+They do not help. What matters is how far back the average looks, about 11 hours or more, not the candle size.
+
+| Final rules on | Trades | Net | Net at 1 point slippage | 2017-2021, estimated |
+|---|---|---|---|---|
+| **30-minute, 22 SMA** | 1,238 | **52.6** | **37.0** | 26.5 |
+| 5-minute, 22 SMA | 3,021 | 16.3 | -25.3 | 32.6 |
+| 5-minute, 132 SMA (the same 11 hours) | 1,503 | 44.7 | 24.5 | 23.0 |
+| 15-minute, 44 SMA (the same 11 hours) | 1,321 | 45.5 | 28.7 | 45.2 |
+| 30-minute, 33 SMA | 1,143 | 49.7 | 36.4 | 33.4 |
+| 60-minute, 22 SMA | 1,036 | 45.3 | 32.5 | 26.9 |
+
+The 5-minute 22 SMA trades 2.4 times as often, so it loses 25.3 at 1 point of slippage (and 15.4 in 2017-2021). As a
+helper it does not add anything either: entering only when it agrees with the 30-minute side gives less in 2022-2026, and
+leaving when it turns loses money (next table).
+
+### One change at a time
+
+A single run depends on luck, for example on starting at 10:15 rather than 10:20. So each row is the average of 54 nearby
+versions: six candle and SMA pairs that look back about 11 hours, and nine start times from 10:05 to 10:45.
+
+| Change to the final rules | 2022-2026 | 2017-2021, estimated | Win rate |
+|---|---|---|---|
+| **Final rules** | **38.5** | **30.8** | **50%** |
+| Refined version (before this review) | 25.7 | 18.9 | 42% |
+| No band | 33.3 | 23.5 | 46% |
+| No entry checks | 38.5 (worst fall 6.0, not 5.2) | 24.7 | 49% |
+| Trail +40/28/12 | 33.3 | 36.2 | 47% |
+| Trail +30/5/25 | 38.1 | 39.9 | 50% |
+| Trail +40/15/25 | 37.9 | 50.1 | 47% |
+| No trailing stop | 32.4 | 61.9 | 44% |
+| Trade stop 0.75% / 1.25% / 2% | 34.4 / 34.2 / 26.9 | 21.3 / 32.8 / 42.0 | 45% / 53% / 57% |
+| Trail +20/10/10 | 24.9 | 11.2 | 57% |
+| Profit target of 20 points | 16.9 | 8.3 | 56% |
+| One strike out of / in the money | 22.0 / 41.4 | 34.7 / 26.9 | 52% / 49% |
+| No trade after a stop | 32.4 | 26.7 | 50% |
+| Same side again 30 minutes after a stop | 40.7 (19.4 at 1 point, not 21.8) | 29.0 | 49% |
+| At most 2 trades a day | 34.2 | 29.5 | 50% |
+| Last entry 13:15 / square off 14:30 | 35.4 / 35.9 | 26.5 / 19.9 | 50% / 52% |
+| Enter only if the 5-minute 22 SMA agrees | 30.9 | 31.1 | 50% |
+| Leave when the 5-minute 22 SMA turns | -29.6 | -36.1 | 39% |
+| Limit order 0.5 better for 5 minutes, then market | 36.6 (27.0 at 1 point, not 21.8) | 30.0 | 50% |
+
+- **Every way of winning clearly more often earned less.** The best balance is about 50 to 53% wins.
+- Wider trails look better on the estimated prices, but those prices flatter trades that are held longer: with the
+  +100/90/10 stop the estimate was too high by 8 over the 343 days where real prices exist, against 3 for the final rules.
+  On real prices the trails from +30/10/20 to +40/15/25 are equal.
+- Limit orders pay only if a market order really slips by about 1 point. The test fills them only when the price trades
+  0.5 beyond the limit, which is a guess.
+
+### How much is luck
+
+12,000 random rule sets (`python research/wide_tests.py random`, `wide_luck.json`, `wide_random_effects.csv`):
+
+- 88% made money over the four years at 0.5 points of slippage, but only 51% at 1 point.
+- The 100 best on Nov 2021 to Nov 2024 averaged 38.4 there and 6.8 in the two years after, or 3.4 a year. Choosing again
+  every quarter on past results made 13 to 25 over the four years. That is what choosing by past profit is worth here.
+- A bootstrap (White's reality check) puts the chance that none of them has any edge at 1% with 0.5 points of slippage
+  and at 20% with 1 point. **Real slippage decides whether there is an edge.**
+- The same settings do well in both periods: a look-back of 11 hours or more, a small band, 3 of 4 checks, a trailing
+  distance of 20 points or more, a trade stop near 1%. The 100 best on real prices made 36.7 on the estimated
+  2017-2021 prices, against 22.7 for the average rule set. The final rules sit in the middle of these ranges.
+- The entry checks added 8.2 when they were first tested on one version. Averaged over nearby versions they add nothing in
+  2022-2026 except a smaller worst fall. They add about 6 in 2017-2021, so they stay.
+
+### Size and a hedge
+
+| Final rules | Net | Worst fall | Net at 1 point slippage |
+|---|---|---|---|
+| 1,300 units | 52.6 | 4.6 | 37.0 |
+| 1,300 units, option 500 points away bought as a hedge | 44.2 | 5.1 | 28.4 |
+| 1,950 units with the hedge | 63.0 | 8.0 | 39.7 |
+| 2,600 units with the hedge | 86.5 | 10.4 | 54.2 |
+
+- The hedge costs about 2 a year and does not make ordinary bad days smaller. It is for the day that is not in this data:
+  if trading halts after a 10% fall, a sold put on 1,300 units could lose about ₹30 lakh, nearly the whole account. With
+  the hedge the loss stops at about ₹5 to 6 lakh.
+- **Without a hedge, 1,300 units (20 lots) do not fit ₹32 lakh on expiry day.** They need about ₹32 to 38 lakh of margin on
+  a normal day and ₹40 to 46 lakh on expiry day
+  ([₹1.6 to 1.9 and ₹2.0 to 2.3 lakh a lot](https://aliceblueonline.com/blog/fo-margin-requirements-india-2026)). Expiry
+  days made 16.1 of the 52.6, so skipping them is not a cheap way out. Hedging only on those days gives 49.3.
+- With the hedge a lot should need roughly ₹0.6 lakh, or ₹0.95 lakh on expiry day. That is an estimate from the capped
+  loss plus the exchange's 2% (4% on expiry day) of contract value; the broker's calculator has the real figure. On that
+  estimate 1,950 units need up to ₹28 lakh and fit the account. 2,600 units need up to ₹38 lakh and do not.
+
+### What is still worth doing
+
+1. Measure real slippage. Each 0.1 point a side is worth about 3 over four years.
+2. Freeze these rules and paper trade them for 2 to 3 months, without further tuning.
+3. Test the frozen rules once on real 2017-2020 option prices
+   ([Bhat, Zenodo 10899828](https://zenodo.org/records/10899828), monthly expiries).
+4. Settle the hedge and check its margin with the broker before trading real money.
+
+More tuning on the same five years is not on the list: it now mostly adds luck.
+
+# Earlier stages
+
+The sections below are as they stood before the final review. No indicator was added in them, except in the entry checks
+section; elsewhere only the strategy's own settings were varied.
 
 ## Results
 
@@ -70,14 +205,14 @@ How far to trust it:
 - **The size is probably lucky.** Of 81 rules with nearby limits, 64% beat no filter in the last two years, with a median
   of 22.3 against 20.8. The chosen limits gave the best result of all 81. "3 of 4" was also picked from a few ways to
   combine the checks after seeing those years.
-- **The direction has outside support.** On May 2017 to Nov 2021, with modelled option prices, the 316 skipped trades
-  added only 0.6 of a 49.9 total. Modelled profits are too high, so only that comparison means anything.
+- **The direction has outside support.** On May 2017 to Nov 2021, with estimated option prices in today's points, the
+  checks raise the refined version from 24.8 to 29.0 (`older_data.csv`).
 - Of 77 single filters, 10 beat no filter in the tuning years and only 1 of them also did in the last two.
 - Two learned filters, trained on earlier quarters only, did not help over four years (34.7 and 37.0 against 38.0).
 - Stops set as a share of the premium (20% to 75%) did not beat the fixed 1% in the tuning years.
 
-Files: `research/filters.py`, `research/older_data.py`, `filters.csv`, `premium_stops.csv`, `entry_checks.csv`,
-`entry_checks_older_data.csv`. The learned filters were a one-off check and are not in the code.
+Files: `research/filters.py`, `filters.csv`, `premium_stops.csv`, `entry_checks.csv`. The learned filters were a one-off
+check and are not in the code.
 
 ### Entry checks with a later start
 
@@ -135,6 +270,9 @@ expiry day. 1,300 units (20 lots) then need ₹32 to 38 lakh, which already uses
   last year was held back until the design was fixed: the free agent made 10.5 there against 6.5 for the original rule,
   and 9.1 against 9.9 before it. Neither gap is statistically reliable.
 - `research/refined.py`: stress cases and position size.
+- `research/fast.py`: a compiled copy of the engine for wide searches. It matches the engine trade by trade on seven
+  settings and is only used to search; the final rules' figures come from the engine itself (`research/final.py`).
+- `research/wide_tests.py`: candles, one change at a time, and random rule sets. `research/older_data.py`: 2017 to 2021.
 
 ## Reproduce
 
@@ -143,7 +281,11 @@ python research/grid_search.py
 python research/analyse.py
 python research/refined.py
 python research/filters.py
+python research/final.py
 python research/older_data.py
+python research/wide_tests.py candles
+python research/wide_tests.py changes
+python research/wide_tests.py random               # about 6 minutes
 python research/start_times.py
 python research/rl_agent.py 1000 4000              # design period only
 python research/rl_agent.py 4000 --final

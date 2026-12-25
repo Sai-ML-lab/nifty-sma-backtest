@@ -195,7 +195,7 @@ class Engine:
                 locked = locked or self._locks(decision[0])
                 t = None
             if (flip_to and t is None and not protective and not locked and j < self.end_minute
-                    and not daily.breached(realised)):
+                    and not daily.breached(realised) and (i, flip_to) not in s.refused):
                 t = self._enter(s, flip_to, j, "initial" if i == self.entry_minute else "sma_flip")
             if i == self.end_minute:
                 break

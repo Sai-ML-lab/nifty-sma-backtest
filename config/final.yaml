@@ -1,0 +1,10 @@
+# Final rules from the review of 25 Dec 2026, applied on top of base.yaml by research/final.py.
+# Chosen after seeing every result up to 13 Nov 2026. See results/research/RESEARCH.md.
+strategy: {candle_minutes: 30, sma_period: 22, after_trade_stop: next_flip, after_trailing_stop: next_flip}
+risk:
+  trade_loss: {pct: 0.01, cadence: tick}
+  daily_loss: {pct: 0.05, cadence: tick}
+  trailing: {enabled: true, basis: premium, activation: 30, lock: 10, distance: 20, update_cadence: tick, trigger_cadence: tick}
+filters:  # not in the original requirements; tested in the backtest only
+  sma_band_pct: 0.05       # change side only when a candle closes this far beyond the SMA
+  checks_needed: 3         # of the 4 entry checks in nifty_sma/checks.py

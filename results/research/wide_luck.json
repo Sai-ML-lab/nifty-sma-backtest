@@ -1,0 +1,71 @@
+{
+ "rule_sets": 12000,
+ "slippage 0.5": {
+  "share_profitable_4_years": 0.8761666666666666,
+  "first_3_years_then_last_2": {
+   "best 1": [
+    47.322715759277344,
+    17.15170669555664
+   ],
+   "best 10": [
+    45.446266174316406,
+    5.1868815422058105
+   ],
+   "best 100": [
+    38.402244567871094,
+    6.817471981048584
+   ],
+   "best 12000": [
+    13.14362621307373,
+    2.5473814010620117
+   ]
+  },
+  "rechosen_every_quarter_4_years": {
+   "best 1": 25.30868148803711,
+   "best 20": 13.074811935424805,
+   "best 200": 15.929954528808594
+  },
+  "chance_that_no_rule_set_has_an_edge": 0.0125
+ },
+ "slippage 1.0": {
+  "share_profitable_4_years": 0.5074166666666666,
+  "first_3_years_then_last_2": {
+   "best 1": [
+    37.70993423461914,
+    -0.12531393766403198
+   ],
+   "best 10": [
+    35.30269241333008,
+    -0.989579975605011
+   ],
+   "best 100": [
+    29.56075668334961,
+    0.12380442768335342
+   ],
+   "best 12000": [
+    2.8947558403015137,
+    -4.30084753036499
+   ]
+  },
+  "rechosen_every_quarter_4_years": {
+   "best 1": -11.259429931640625,
+   "best 20": 2.8757002353668213,
+   "best 200": 5.101529121398926
+  },
+  "chance_that_no_rule_set_has_an_edge": 0.2025
+ },
+ "same_rule_sets_in_2017_2021": {
+  "older": {
+   "rank_correlation_with_real": 0.19066383969095485,
+   "average made by the best 10 on real prices": 48.03322219848633,
+   "average made by the best 100 on real prices": 36.673927307128906,
+   "average made by the best 12000 on real prices": 22.662067413330078
+  },
+  "older_raw": {
+   "rank_correlation_with_real": 0.4020208625459992,
+   "average made by the best 10 on real prices": 30.399036407470703,
+   "average made by the best 100 on real prices": 22.318565368652344,
+   "average made by the best 12000 on real prices": 9.30504035949707
+  }
+ }
+}

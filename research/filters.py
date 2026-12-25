@@ -17,6 +17,7 @@ os.environ.setdefault("OMP_NUM_THREADS", "2")
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from nifty_sma import config, data  # noqa: E402
+from nifty_sma.checks import adx  # noqa: E402
 from nifty_sma.engine import Engine, to_frame  # noqa: E402
 from rl_agent import days_to_expiry  # noqa: E402
 
@@ -38,18 +39,6 @@ FEATURES = {
     "expiry": "trading days to expiry",
     "stops_today": "stop-outs already taken today",
 }
-
-
-def adx(c: pd.DataFrame, n: int = 14) -> pd.Series:
-    up, down = c.high.diff(), -c.low.diff()
-    prev = c.close.shift()
-    tr = pd.concat([c.high - c.low, (c.high - prev).abs(), (c.low - prev).abs()], axis=1).max(axis=1)
-
-    def smooth(x):
-        return x.ewm(alpha=1 / n, adjust=False).mean()
-    plus = smooth(up.where((up > down) & (up > 0), 0.0)) / smooth(tr)
-    minus = smooth(down.where((down > up) & (down > 0), 0.0)) / smooth(tr)
-    return 100 * smooth((plus - minus).abs() / (plus + minus))
 
 
 def candle_features(minutes: pd.DataFrame) -> pd.DataFrame:

@@ -2,6 +2,7 @@
 # Download the public price data this project uses (about 0.8 GB) and prepare the option files.
 #  - 1-minute NIFTY 50 index candles: technovusin/nifty50-historical-data (MIT)
 #  - 1-minute NIFTY option candles:   Ved-Aghera-15/dhan-nifty-sensex-options-1min (free to use, as-is, from DhanHQ)
+#  - daily India VIX, 2010 to Apr 2023: Gaurav7888/Predicting_Market_Volatility (for estimated 2017-2021 option prices)
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 index="$root/data/raw/nifty50-historical-data"
@@ -24,5 +25,12 @@ e9e64281c7a3b837862ca074c156d3ba3a8eff12f27bf95bfb3a4fa79d21a872 dhan_rolling_20
 7abed06cdc0350e8c56cffdffb2d003c0494bee9be6a88694d1f74e0533f2929 dhan_rolling_2024.tar
 efe5c38fbf8f15773229e73ebdd534866211a38ad907100e0f7682bbfd930107 dhan_rolling_2025.tar
 6462bd1ee2a760cec490cc0497eeeaefbd42b746f74dfbdea12e8c6188e3e9ee dhan_rolling_2026.tar
+6e27f228e774f4f9774c45804dc4d598b3d743fceedf9daf3c4210d5e0f3fbf2 dhan_live_expiry_contracts.tar
 SUMS
 python3 "$root/scripts/build_options.py"
+python3 "$root/scripts/build_new_days.py"
+
+mkdir -p "$root/data/raw/india-vix"
+curl -fSL -o "$root/data/raw/india-vix/NSE_INDIAVIX_1D.csv" \
+  "https://raw.githubusercontent.com/Gaurav7888/Predicting_Market_Volatility/main/NSE_INDIAVIX%2C%201D.csv"
+echo "02f34641dda52bec988c60ff728ed2e79c3253d2e48b2af73f27549de6d3f348  $root/data/raw/india-vix/NSE_INDIAVIX_1D.csv" | sha256sum -c -

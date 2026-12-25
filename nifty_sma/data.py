@@ -88,6 +88,7 @@ class Session:
     signal: dict  # minute index of a decision -> +1 / -1 / 0, from candles completed by then
     prior_signal: int  # last non-zero signal known before the day's entry decision
     options: OptionBook | None = None
+    refused: frozenset = frozenset()  # (minute, side) entries that fail the optional entry checks
 
     def candles(self, kind: str, strike: float | None):
         if kind == INDEX:
@@ -115,14 +116,19 @@ def regular_days(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def build_sessions(df: pd.DataFrame, candle_minutes: int = 30, sma_period: int = 22,
-                   entry_minute: int = 60) -> list[Session]:
-    """Turn minutes into sessions with signals. The SMA runs across days, as on a normal chart."""
+                   entry_minute: int = 60, band: float = 0.0) -> list[Session]:
+    """Turn minutes into sessions with signals. The SMA runs across days, as on a normal chart.
+
+    With a band (% of price), the side changes only when a candle closes that far beyond the SMA.
+    """
     df = regular_days(df)
     c = candles(df, candle_minutes)
     c["sma"] = c.close.rolling(sma_period).mean()
     # Compare with a small tolerance so floating-point noise is not read as a signal.
     diff = (c.close - c.sma).round(6)
-    c["signal"] = np.sign(diff).fillna(0).astype(int)
+    c["signal"] = np.sign(diff.where(diff.abs() > band / 100 * c.close, 0)).astype(int)
+    if band:
+        c["signal"] = c.signal.replace(0, np.nan).ffill().fillna(0).astype(int)
     c["valid"] = c.sma.notna()
 
     signals = {d: g for d, g in c.groupby("day")}
