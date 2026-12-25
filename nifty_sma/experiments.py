@@ -25,20 +25,31 @@ def prepare(cfg: dict, periods: set[int]) -> dict:
     st = cfg["strategy"]
     for p in periods:
         _SESSIONS[p] = data.build_sessions(minutes, st["candle_minutes"], p, minute_of(st["entry_time"]))
+        data.attach_options(_SESSIONS[p], config.ROOT / cfg["data"]["options"])
+    # Every run, futures included, uses the same days: those with option prices.
+    first = min(s.date for s in sessions_in(cfg) if s.options)
+    gaps = [s.date for s in sessions_in(cfg) if not s.options and s.date > first]
+    report["days_without_option_prices"] = [f"{d:%Y-%m-%d}" for d in gaps]
     return report
 
 
-def sessions_for(cfg: dict) -> list:
+def sessions_in(cfg: dict) -> list:
     return data.between(_SESSIONS[cfg["strategy"]["sma_period"]], cfg["data"]["start"], cfg["data"]["end"])
+
+
+def sessions_for(cfg: dict) -> list:
+    return [s for s in sessions_in(cfg) if s.options]
 
 
 def run_one(cfg: dict) -> tuple[dict, pd.DataFrame]:
     sessions = sessions_for(cfg)
-    trades = to_frame(Engine(cfg).run(sessions))
+    engine = Engine(cfg)
+    trades = to_frame(engine.run(sessions))
     dates = [s.date for s in sessions]
     m = metrics.summarise(trades, dates, cfg["position"]["capital"])
     m.update(whipsaw.summarise(trades, sessions, reentry_cost=2 * cfg["execution"]["slippage_points"]))
     m["days"] = len(dates)
+    m["skipped_entries"] = engine.skipped_entries
     m["days_traded"] = int(trades.date.nunique())
     return m, trades
 
@@ -74,7 +85,8 @@ def cadence_change(c: dict) -> dict:
 
 
 def matrix(base: dict, spec: dict) -> dict[str, dict]:
-    return {f"{t}-{c}": config.override(config.override(base, trailing_change(tv)), cadence_change(cv))
+    return {f"{t}-{c}{suffix}": config.override(config.override(base, trailing_change({**tv, "basis": basis})), cadence_change(cv))
+            for suffix, basis in (("", "index"), ("p", "premium"))
             for t, tv in spec["trailing"].items() for c, cv in spec["cadences"].items()}
 
 

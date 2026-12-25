@@ -50,8 +50,9 @@ def draw(out: Path, table: pd.DataFrame, daily: pd.DataFrame, base: pd.DataFrame
     fig, ax = plt.subplots(figsize=(8, 4))
     for t, e in lines.items():
         ax.plot(e.index, e / LAKH, color=COLORS[t], lw=1.8, label=t)
-    ax.axhline(0, color=INK, lw=1)
-    ax.annotate("Capital exhausted", (dates[5], 0), xytext=(0, 5), textcoords="offset points", fontsize=9, color=MUTED)
+    ax.axhline(capital / LAKH, color=INK, lw=1)
+    ax.annotate("Starting capital", (dates[-1], capital / LAKH), xytext=(0, -12), textcoords="offset points",
+                ha="right", fontsize=9, color=MUTED)
     ax.set(title="Equity after costs, 15-minute monitoring", ylabel="₹ lakh")
     ax.legend(frameon=False, ncol=3)
     _save(fig, out, "01_equity")
@@ -86,14 +87,14 @@ def draw(out: Path, table: pd.DataFrame, daily: pd.DataFrame, base: pd.DataFrame
         for dx, v in ((-0.19, g), (0.19, n)):
             ax.text(i + dx, v, f"{v:.0f}", ha="center", va="bottom" if v >= 0 else "top", fontsize=9)
     ax.axhline(0, color=INK, lw=1)
-    ax.set_xticks(x, [f"{k}\n(4 days)" if k == 2022 else k for k in y.index])
+    ax.set_xticks(x, [f"{k}\n(part)" if k in (y.index[0], y.index[-1]) else k for k in y.index])
     ax.grid(axis="x", visible=False)
     ax.set(title="Baseline profit by year", ylabel="₹ lakh")
     ax.legend(frameon=False)
     _save(fig, out, "04_yearly")
 
     fig, ax = plt.subplots(figsize=(8, 3.4))
-    bins = np.arange(-4, 6.01, 0.25)
+    bins = np.arange(-2.5, 2.01, 0.125)
     v = base.net / LAKH
     ax.hist(v[v <= 0], bins, color=LOSS, rwidth=0.92, label="Losing")
     ax.hist(v[v > 0], bins, color=GAIN, rwidth=0.92, label="Winning")
@@ -104,13 +105,14 @@ def draw(out: Path, table: pd.DataFrame, daily: pd.DataFrame, base: pd.DataFrame
     fig, ax = plt.subplots(figsize=(8, 3.6))
     _grouped(ax, table, "profit_factor")
     ax.axhline(1, color=INK, lw=1)
-    ax.text(5.45, 1.01, "break-even", ha="right", va="bottom", fontsize=9, color=MUTED)
-    ax.set(title="Profit factor after costs", ylim=(0, 1.1))
+    ax.text(5.45, 1.13, "line: break-even", ha="right", va="bottom", fontsize=9, color=MUTED)
+    ax.set(title="Profit factor after costs", ylim=(0, 1.25))
     _save(fig, out, "06_profit_factor")
 
     fig, ax = plt.subplots(figsize=(8, 3.6))
-    _grouped(ax, table, "gross_points_per_day")
-    ax.set(title="Points per day before costs, by monitoring cadence", ylabel="Index points")
+    _grouped(ax, table, "net_profit", LAKH)
+    ax.axhline(0, color=INK, lw=1)
+    ax.set(title="Net profit over four years, by monitoring cadence", ylabel="₹ lakh")
     _save(fig, out, "07_cadence")
 
     fig, axes = plt.subplots(1, 3, figsize=(9, 3), sharex=True)

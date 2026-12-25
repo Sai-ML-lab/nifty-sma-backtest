@@ -2,13 +2,15 @@
 from __future__ import annotations
 
 import subprocess
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
 SESSION_MINUTES = 375  # 09:15 to 15:29
+STRIKE_STEP = 50
+INDEX, CALL, PUT = "index", "call", "put"
 
 
 def load_minutes(root: str | Path) -> pd.DataFrame:
@@ -48,6 +50,33 @@ def validate(df: pd.DataFrame) -> dict:
 
 
 @dataclass
+class OptionBook:
+    """One day of 1-minute option candles for the nearest weekly expiry, by fixed strike."""
+
+    strikes: np.ndarray
+    prices: np.ndarray  # [call, put] x strike x minute x [open, high, low, close]
+    _cache: dict = field(default_factory=dict, repr=False)
+
+    def candles(self, kind: str, strike: float):
+        """(open, high, low, close, traded) lists, or None if the strike is not in the file.
+
+        In a minute with no candle all four prices are the last traded one and `traded` is False.
+        """
+        key = (kind, strike)
+        if key not in self._cache:
+            k = np.flatnonzero(self.strikes == strike)
+            if not len(k):
+                return None
+            p = self.prices[0 if kind == CALL else 1, k[0]].astype(float).round(2)
+            traded = np.isfinite(p[:, 3])
+            last = np.maximum.accumulate(np.where(traded, np.arange(len(p)), -1))
+            carried = np.where(last >= 0, p[last, 3], np.nan)
+            p = np.where(traded[:, None], p, carried[:, None])
+            self._cache[key] = (*(p[:, c].tolist() for c in range(4)), traded.tolist())
+        return self._cache[key]
+
+
+@dataclass
 class Session:
     """One trading day. Index i is the minute that starts i minutes after 09:15."""
 
@@ -58,6 +87,12 @@ class Session:
     close: list
     signal: dict  # minute index of a decision -> +1 / -1 / 0, from candles completed by then
     prior_signal: int  # last non-zero signal known before the day's entry decision
+    options: OptionBook | None = None
+
+    def candles(self, kind: str, strike: float | None):
+        if kind == INDEX:
+            return self.open, self.high, self.low, self.close, None
+        return self.options.candles(kind, strike) if self.options else None
 
 
 def candles(df: pd.DataFrame, minutes: int = 30) -> pd.DataFrame:
@@ -114,6 +149,17 @@ def build_sessions(df: pd.DataFrame, candle_minutes: int = 30, sma_period: int =
             prior_signal=int(before_entry.get(d, 0)),
         ))
     return sessions
+
+
+def attach_options(sessions: list[Session], folder: str | Path) -> None:
+    folder = Path(folder)
+    if not any(folder.glob("*.npz")):
+        raise FileNotFoundError(f"no option files in {folder}; run scripts/build_options.py")
+    for s in sessions:
+        path = folder / f"{s.date:%Y-%m-%d}.npz"
+        if path.exists():
+            with np.load(path) as z:
+                s.options = OptionBook(z["strikes"], z["prices"])
 
 
 def between(sessions: list[Session], start: str, end: str) -> list[Session]:

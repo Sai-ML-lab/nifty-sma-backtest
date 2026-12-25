@@ -2,8 +2,9 @@
 # not something the strategy owner has confirmed. See docs/requirements_register.md.
 data:
   root: data/raw/nifty50-historical-data
-  start: 2022-12-26
-  end: 2026-12-24
+  options: data/processed/options
+  start: 2022-11-14          # four years to the last day of option data
+  end: 2026-11-13
 
 strategy:
   candle_minutes: 30
@@ -16,8 +17,13 @@ strategy:
   #   none      = no more trades that day
   after_trade_stop: next_flip
   after_trailing_stop: next_flip
+  invert_signal: false       # research control: trade the opposite of every signal
 
 position:
+  # short_atm_option: bullish sells the at-the-money put, bearish sells the at-the-money call.
+  #   A (R1): nearest weekly expiry, including on expiry day itself; strike nearest the index, fixed at entry.
+  # futures: long or short, priced from the index.
+  instrument: short_atm_option
   quantity: 1300             # A (R2): "1300 Q" read as 1,300 units (20 lots of 65)
   capital: 3200000           # A (R7, R11): allocated capital, fixed, no compounding
 
@@ -32,6 +38,7 @@ risk:
     cadence: 15
   trailing:
     enabled: true
+    basis: index             # A (R6): points measured on the "index" or on the option "premium"
     activation: 100
     lock: 90
     distance: 10
@@ -40,7 +47,7 @@ risk:
 
 execution:
   delay_minutes: 0           # extra minutes between a decision and the fill
-  slippage_points: 1.0       # per side, always adverse
+  slippage_points: 0.5       # per side, always adverse, in points of the traded price
   # Order in which a 1-minute bar is assumed to visit its extremes when a rule is on "tick":
   #   adverse_first / favourable_first (relative to the open position)
   intrabar_path: adverse_first

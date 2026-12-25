@@ -19,7 +19,7 @@ def main() -> None:
     sens = {f"S-{k}": config.override(base, v) for k, v in spec["sensitivity"].items()}
     paths = {f"P-{k}": config.override(c, {"execution": {"intrabar_path": "favourable_first"}})
              for k, c in matrix.items() if "tick" in str(c["risk"])}
-    lh = {k: str(v) for k, v in spec["long_history"].items()}
+    lh = {k: str(v) for k, v in spec["earlier_year"].items()}
     older = {f"H-{k}": config.override(c, {"data": lh}) for k, c in {**matrix, "no_risk_rules": sens["S-no_risk_rules"]}.items()}
     cfgs = {**matrix, **sens, **paths, **older}
 

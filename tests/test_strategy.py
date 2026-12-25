@@ -3,8 +3,8 @@ import pandas as pd
 import pytest
 
 from nifty_sma import config, data
-from nifty_sma.costs import CostModel
-from nifty_sma.data import Session
+from nifty_sma.costs import FUTURES, CostModel
+from nifty_sma.data import OptionBook, Session
 from nifty_sma.engine import Engine, to_frame
 from nifty_sma.whipsaw import trailing
 
@@ -14,7 +14,7 @@ DAY = pd.Timestamp("2025-01-06")
 def cfg(**changes):
     """100 units and 100,000 capital: trade limit 20 points, daily limit 50 points. No costs."""
     base = config.override(config.load(), {
-        "position": {"quantity": 100, "capital": 100000},
+        "position": {"instrument": "futures", "quantity": 100, "capital": 100000},
         "execution": {"slippage_points": 0.0}, "costs": {"enabled": False}})
     return config.override(base, changes)
 
@@ -155,7 +155,7 @@ def test_slippage_and_delay():
 
 
 def test_charges_by_date():
-    m = CostModel(True, 20)
+    m = CostModel(True, 20, FUTURES)
     old = m.order(-1, 20000, 100, pd.Timestamp("2024-09-30").date())[1]
     new = m.order(-1, 20000, 100, pd.Timestamp("2026-04-01").date())[1]
     assert new - old == pytest.approx(2_000_000 * (0.0005 - 0.000125 - 1.18 * 0.0000017))
@@ -186,16 +186,28 @@ def test_candles_and_sma():
     assert s[0].signal[60] == np.sign(c.close[k] - c.close[k - 21:k + 1].mean())
 
 
+def with_options(sessions):
+    """Give each session made-up premiums that move half a point per index point."""
+    for s in sessions:
+        strikes = np.arange(19000, 21501, 50.0)
+        ohlc = np.array([s.open, s.high, s.low, s.close]).T[None]
+        gap = ohlc - strikes[:, None, None]
+        s.options = OptionBook(strikes, np.stack([np.maximum(500 + gap / 2, 1),
+                                                  np.maximum(500 - gap[..., [0, 2, 1, 3]] / 2, 1)]))
+    return sessions
+
+
+@pytest.mark.parametrize("instrument", ["futures", "short_atm_option"])
 @pytest.mark.parametrize("c", ["tick", 1, 15])
-def test_no_look_ahead(c):
+def test_no_look_ahead(c, instrument):
     """Changing every price from some minute on must not change anything decided before it."""
     df = minutes()
     cut = pd.Timestamp("2025-01-10 12:07")
     other = df.copy()
     other.loc[other.ts >= cut, ["open", "high", "low", "close"]] += 500
-    conf = config.override(config.load(), {"risk": cadence(c)})
-    a, b = (to_frame(Engine(conf).run(data.build_sessions(x))) for x in (df, other))
-    cols = ["entry_time", "entry_price", "side", "exit_time", "exit_price", "exit_reason"]
+    conf = config.override(config.load(), {"risk": cadence(c), "position": {"instrument": instrument}})
+    a, b = (to_frame(Engine(conf).run(with_options(data.build_sessions(x)))) for x in (df, other))
+    cols = ["strike", "entry_time", "entry_price", "side", "exit_time", "exit_price", "exit_reason"]
     a, b = a[a.exit_time < cut][cols], b[b.exit_time < cut][cols]
     assert len(a) > 2
     pd.testing.assert_frame_equal(a.reset_index(drop=True), b.reset_index(drop=True))
@@ -212,7 +224,7 @@ def test_validation_rejects_bad_data():
 
 
 def test_every_trade_accounts_for_its_money():
-    f = to_frame(Engine(config.load()).run(data.build_sessions(minutes(20))))
+    f = to_frame(Engine(config.load()).run(with_options(data.build_sessions(minutes(20)))))
     assert np.allclose(f.net, f.gross_points * f.qty - f.costs)
     assert (f.date.value_counts() >= 1).all() and f.exit_reason.ne("").all()
 
@@ -229,3 +241,73 @@ def test_trailing_whipsaw_needs_a_new_best_price():
 def test_unknown_setting_is_an_error():
     with pytest.raises(KeyError):
         config.override(config.load(), {"risk": {"typo": 1}})
+
+
+# ---- selling options -------------------------------------------------------------------------------
+
+
+def option_session(index_moves, signals, premium, missing=()):
+    """premium: {(kind, strike): (start, {minute: new price})}"""
+    s = session(index_moves, signals, start=20010.0)
+    strikes = np.array(sorted({k for _, k in premium}), dtype=float)
+    prices = np.full((2, len(strikes), 375, 4), np.nan)
+    for (kind, strike), (p, moves) in premium.items():
+        for i in range(375):
+            p = moves.get(i, p)
+            if i not in missing:
+                prices[0 if kind == "call" else 1, list(strikes).index(strike), i] = p
+    s.options = OptionBook(strikes, prices)
+    return s
+
+
+OPT = {"position": {"instrument": "short_atm_option"}}
+
+
+def test_bullish_sells_atm_put_and_flip_sells_atm_call_at_the_new_strike():
+    s = option_session({85: 19920}, {m: -1 for m in range(90, 361, 30)},
+                       {("put", 20000): (100, {85: 110}), ("call", 19900): (90, {200: 60})})
+    t = run(s, **OPT)
+    assert [(x.kind, x.strike, x.direction, x.entry_price, x.exit_price, x.points, x.exit_reason) for x in t] == [
+        ("put", 20000, -1, 100, 110, -10, "sma_flip"), ("call", 19900, -1, 90, 60, 30, "day_end")]
+
+
+def test_option_slippage_hurts_both_ways():
+    s = option_session({}, {}, {("put", 20000): (100, {})})
+    t = run(s, **OPT, execution={"slippage_points": 0.5})[0]
+    assert (t.entry_price, t.exit_price, t.points, t.slippage_points) == (99.5, 100.5, -1, 1)
+
+
+def test_trade_loss_is_on_the_premium():
+    s = option_session({}, {}, {("put", 20000): (100, {62: 125})})
+    assert run(s, **OPT)[0].exit_reason == "trade_loss"
+
+
+def test_trailing_basis_index_or_premium():
+    # The index gains 120 then falls back to 105 while the premium only falls from 100 to 60.
+    s = option_session({70: 20130, 80: 20115}, {}, {("put", 20000): (100, {70: 60})})
+    on_index = run(s, **OPT)[0]
+    assert (on_index.exit_reason, on_index.exit_minute, on_index.points) == ("trailing_stop", 90, 40)
+    assert run(s, **OPT, risk={"trailing": {"basis": "premium"}})[0].exit_reason == "day_end"
+
+
+def test_tick_trailing_on_index_fills_at_the_matching_premium():
+    s = option_session({62: 20130}, {}, {("put", 20000): (100, {62: 50})})
+    # Minute 63: the index falls 40 while the premium rises 20. The stop, 110 up, is met a quarter of the way.
+    s.open[63], s.high[63], s.low[63], s.close[63] = 20130, 20130, 20090, 20090
+    s.options.prices[1, 0, 63] = [50, 70, 50, 70]
+    t = run(s, **OPT, risk=cadence("tick"))[0]
+    assert (t.exit_reason, t.exit_price) == ("trailing_stop", 55)
+
+
+def test_entry_is_skipped_without_a_price_and_stale_exit_is_marked():
+    e = Engine(cfg(**OPT))
+    assert e.run([option_session({}, {}, {("put", 20000): (100, {})}, missing={60})]) == []
+    assert e.skipped_entries == 1
+    t = Engine(cfg(**OPT)).run([option_session({}, {}, {("put", 20000): (100, {})}, missing={360})])[0]
+    assert t.stale_exit and t.exit_price == 100
+
+
+def test_option_charges_are_on_premium():
+    m = CostModel(True, 20)
+    sell = m.order(-1, 100, 1300, pd.Timestamp("2026-05-01").date())[1]
+    assert sell == pytest.approx(130000 * (0.0015 + 0.000001 + 0.0003553) + 0.18 * (20 + 130000 * 0.0003563))

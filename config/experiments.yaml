@@ -1,4 +1,5 @@
-# Named changes to config/base.yaml.
+# Named changes to config/base.yaml. Each trailing setting is run with its points measured on the index (T1-A)
+# and on the option premium (T1-Ap).
 trailing:
   T1: {activation: 40, lock: 28, distance: 12}
   T2: {activation: 45, lock: 33, distance: 12}
@@ -17,14 +18,19 @@ cadences:
 # One change at a time from the baseline, to see which open questions matter.
 sensitivity:
   baseline: {}
+  futures: {position: {instrument: futures}, execution: {slippage_points: 1.0}}
+  inverted_signal: {strategy: {invert_signal: true}}
   no_reentry_after_stops: {strategy: {after_trade_stop: none, after_trailing_stop: none}}
   no_risk_rules: {risk: {trade_loss: {enabled: false}, daily_loss: {enabled: false}, trailing: {enabled: false}}}
+  no_risk_rules_inverted:
+    strategy: {invert_signal: true}
+    risk: {trade_loss: {enabled: false}, daily_loss: {enabled: false}, trailing: {enabled: false}}
   no_trailing_stop: {risk: {trailing: {enabled: false}}}
-  capital_is_notional: {position: {capital: 29000000}}
+  capital_50_lakh: {position: {capital: 5000000}}
   zero_costs: {costs: {enabled: false}, execution: {slippage_points: 0.0}}
   slippage_0: {execution: {slippage_points: 0.0}}
+  slippage_1: {execution: {slippage_points: 1.0}}
   slippage_2: {execution: {slippage_points: 2.0}}
-  slippage_3: {execution: {slippage_points: 3.0}}
   delay_1_minute: {execution: {delay_minutes: 1}}
   sma_18: {strategy: {sma_period: 18}}
   sma_20: {strategy: {sma_period: 20}}
@@ -32,5 +38,5 @@ sensitivity:
   sma_26: {strategy: {sma_period: 26}}
 
 walk_forward: {train_months: 12, test_months: 3}
-split: {train_end: 2025-06-30}
-long_history: {start: 2017-04-10, end: 2022-12-23}
+split: {train_end: 2025-05-31}
+earlier_year: {start: 2021-11-17, end: 2022-11-11}

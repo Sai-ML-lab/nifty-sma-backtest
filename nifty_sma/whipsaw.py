@@ -10,24 +10,26 @@ def trailing(trades: pd.DataFrame, sessions: list, end_minute: int = 360, reentr
     """One row per trailing-stop exit, with what the market did next (up to the square-off time).
 
     A whipsaw is an exit after which price went beyond the trade's best price within the window:
-    the original move resumed and the trade would have made a new high.
+    the original move resumed and the trade would have made a new high. Prices are those of the
+    instrument that was traded, so for options they are premiums.
     """
     by_date = {s.date: s for s in sessions}
     rows = []
     for t in trades[trades.exit_reason == "trailing_stop"].itertuples():
         s = by_date[t.date]
+        _, high, low, close, _ = s.candles(t.kind, t.strike)
         row = {"date": t.date, "side": t.side, "exit_minute": t.exit_minute, "exit_price": t.exit_price}
         for w in WINDOWS:
             stop = min(t.exit_minute + w, end_minute)
-            hi, lo = s.high[t.exit_minute:stop], s.low[t.exit_minute:stop]
+            hi, lo = high[t.exit_minute:stop], low[t.exit_minute:stop]
             if not hi:
                 hi = lo = [t.exit_price]
             up, down = max(hi) - t.exit_price, min(lo) - t.exit_price
-            fav, adv = (up, down) if t.side > 0 else (-down, -up)
-            last = s.close[stop - 1] if stop > t.exit_minute else t.exit_price
+            fav, adv = (up, down) if t.direction > 0 else (-down, -up)
+            last = close[stop - 1] if stop > t.exit_minute else t.exit_price
             row[f"mfe_{w}"], row[f"mae_{w}"] = max(fav, 0.0), min(adv, 0.0)
             row[f"whipsaw_{w}"] = t.points + fav > t.mfe
-            row[f"reentry_profitable_{w}"] = t.side * (last - t.exit_price) > reentry_cost
+            row[f"reentry_profitable_{w}"] = t.direction * (last - t.exit_price) > reentry_cost
         rows.append(row)
     return pd.DataFrame(rows)
 

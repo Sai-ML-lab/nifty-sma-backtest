@@ -1,6 +1,6 @@
 """Compare "tick" results rebuilt from 1-minute candles with a replay on 15-second candles.
 
-15-second data exists only from September 2026, so this checks the method on a short window.
+It covers index prices (futures mode) only. 15-second data exists only from September 2026, so this checks the method on a short window.
 """
 import sys
 from pathlib import Path
@@ -13,7 +13,7 @@ from nifty_sma import config, data, experiments as ex  # noqa: E402
 from nifty_sma.data import Session  # noqa: E402
 from nifty_sma.engine import Engine, to_frame  # noqa: E402
 
-base = config.load()
+base = config.override(config.load(), {"position": {"instrument": "futures"}, "execution": {"slippage_points": 1.0}})
 spec = yaml.safe_load((config.ROOT / "config" / "experiments.yaml").read_text())
 root = config.ROOT / base["data"]["root"]
 fine = pd.concat([pd.read_csv(f) for f in sorted(root.glob("15sec/*/*.csv"))], ignore_index=True)

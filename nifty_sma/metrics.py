@@ -71,7 +71,8 @@ def summarise(trades: pd.DataFrame, dates: list, capital: float) -> dict:
         "net_points": net / float(trades.qty.iloc[0]),
         "brokerage": float(trades.brokerage.sum()), "statutory_and_exchange": float(trades.charges.sum()),
         "slippage": float((trades.slippage_points * trades.qty).sum()), "total_costs": float(trades.costs.sum()),
-        "avg_stop_overshoot_points": float((prot.exit_level - reached).mean()) if len(prot) else 0.0,
+        "avg_stop_overshoot_points": float((prot.exit_level.astype(float) - reached).mean()) if len(prot) else 0.0,
+        "stale_exits": int(trades.stale_exit.sum()),
         "avg_giveback_points": float((trail.mfe - trail.points).mean()) if len(trail) else 0.0,
         **{f"exits_{r}": int((trades.exit_reason == r).sum())
            for r in ("trade_loss", "trailing_stop", "daily_loss", "sma_flip", "day_end")},
@@ -79,7 +80,7 @@ def summarise(trades: pd.DataFrame, dates: list, capital: float) -> dict:
 
 
 def _exit_slip(trades: pd.DataFrame) -> pd.Series:
-    """Entry and exit slippage are equal, so half of a trade's slippage belongs to the exit."""
+    """Entry and exit slippage are the same setting, so half of a trade's slippage belongs to the exit."""
     return trades.slippage_points / 2
 
 

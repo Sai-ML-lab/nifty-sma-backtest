@@ -1,5 +1,10 @@
 """Event-driven backtest over 1-minute sessions.
 
+The signal always comes from the index. What is traded is a setting:
+  short_atm_option  bullish: sell the at-the-money put; bearish: sell the at-the-money call.
+                    The strike is fixed at entry, and the option is bought back to exit.
+  futures           bullish: buy; bearish: sell. Index prices stand in for futures prices.
+
 Order of events at the start of minute i (everything known is from minutes < i):
   1. scheduled risk checks, on the last traded price
   2. day-end square-off
@@ -15,21 +20,26 @@ from dataclasses import dataclass
 
 import pandas as pd
 
-from .costs import CostModel
-from .data import Session
+from .costs import FUTURES, OPTIONS, CostModel
+from .data import CALL, INDEX, PUT, STRIKE_STEP, Session
 from .risk import DailyLoss, TradeLoss, TrailingStop
 
 TICK = "tick"
+MIN_PRICE = 0.05  # exchange tick size
 
 
 @dataclass
 class Trade:
     date: pd.Timestamp
-    side: int
+    side: int  # market view: +1 bullish, -1 bearish
+    kind: str  # index, call or put
+    strike: float | None
+    direction: int  # +1 bought, -1 sold
     qty: float
     entry_minute: int
     entry_price: float
     entry_reason: str
+    index_entry: float
     exit_minute: int = -1
     exit_price: float = 0.0
     exit_reason: str = ""
@@ -41,6 +51,7 @@ class Trade:
     mfe: float = 0.0  # best and worst points seen while open, from minute highs and lows
     mae: float = 0.0
     trail_active: bool = False
+    stale_exit: bool = False  # closed at a carried-forward price: the option had no trade that minute
 
     @property
     def net(self) -> float:
@@ -72,11 +83,20 @@ class Engine:
         if ex["intrabar_path"] not in ("adverse_first", "favourable_first"):
             raise ValueError(f"unknown intrabar path: {ex['intrabar_path']}")
         self.adverse_first = ex["intrabar_path"] == "adverse_first"
-        self.costs = CostModel(cfg["costs"]["enabled"], cfg["costs"]["brokerage_per_order"])
+        if pos["instrument"] not in ("short_atm_option", "futures"):
+            raise ValueError(f"unknown instrument: {pos['instrument']}")
+        self.sell_options = pos["instrument"] == "short_atm_option"
+        self.costs = CostModel(cfg["costs"]["enabled"], cfg["costs"]["brokerage_per_order"],
+                               OPTIONS if self.sell_options else FUTURES)
+        self.view = -1 if st["invert_signal"] else 1
+        self.skipped_entries = 0  # wanted, but the option had no price
         r = cfg["risk"]
         self.trade_rule = TradeLoss(r["trade_loss"], self.capital, self.qty)
         self.daily_rule = DailyLoss(r["daily_loss"], self.capital, self.qty)
         self.trail = TrailingStop(r["trailing"])
+        if r["trailing"]["basis"] not in ("index", "premium"):
+            raise ValueError(f"unknown trailing basis: {r['trailing']['basis']}")
+        self.trail_on_index = self.sell_options and r["trailing"]["basis"] == "index"
         for c in (self.trade_rule.cadence, self.daily_rule.cadence,
                   self.trail.update_cadence, self.trail.trigger_cadence):
             if c is not None and c != TICK and not (isinstance(c, int) and c > 0):
@@ -92,31 +112,46 @@ class Engine:
 
     # ---- orders -------------------------------------------------------------------------------
 
-    def _enter(self, s: Session, side: int, i: int, reason: str) -> Trade:
-        price = s.open[i] + side * self.slip
-        b, c = self.costs.order(side, price, self.qty, s.date.date())
+    def _enter(self, s: Session, side: int, i: int, reason: str) -> Trade | None:
+        if self.sell_options:
+            kind, direction = (PUT if side > 0 else CALL), -1
+            strike = round(s.close[i - 1] / STRIKE_STEP) * STRIKE_STEP
+        else:
+            kind, direction, strike = INDEX, side, None
+        px = s.candles(kind, strike)
+        if px is None or (px[4] is not None and not px[4][i]):
+            self.skipped_entries += 1
+            return None
+        self.px = px
+        price = max(px[0][i] + direction * self.slip, MIN_PRICE)
+        b, c = self.costs.order(direction, price, self.qty, s.date.date())
         self.trail.reset()
-        self._exit_estimate = sum(self.costs.order(-side, price, self.qty, s.date.date()))
-        return Trade(s.date, side, self.qty, i, price, reason, slippage_points=self.slip, brokerage=b, charges=c)
+        self._exit_estimate = sum(self.costs.order(-direction, price, self.qty, s.date.date()))
+        return Trade(s.date, side, kind, strike, direction, self.qty, i, price, reason, s.open[i],
+                     slippage_points=abs(px[0][i] - price), brokerage=b, charges=c)
 
     def _exit(self, s: Session, t: Trade, i: int, raw: float, reason: str, level: float | None) -> None:
-        t.exit_minute, t.exit_price = i, raw - t.side * self.slip
+        t.exit_minute, t.exit_price = i, max(raw - t.direction * self.slip, MIN_PRICE)
         t.exit_reason, t.exit_level = reason, level
-        t.points = t.side * (t.exit_price - t.entry_price)
-        t.slippage_points += self.slip
-        b, c = self.costs.order(-t.side, t.exit_price, t.qty, s.date.date())
+        t.points = t.direction * (t.exit_price - t.entry_price)
+        t.slippage_points += abs(raw - t.exit_price)
+        b, c = self.costs.order(-t.direction, t.exit_price, t.qty, s.date.date())
         t.brokerage += b
         t.charges += c
         t.trail_active = self.trail.level is not None
-        self._excursions(s, t)
-
-    @staticmethod
-    def _excursions(s: Session, t: Trade) -> None:
-        a, b = t.entry_minute, t.exit_minute
-        hi, lo = max(s.high[a:b], default=t.entry_price), min(s.low[a:b], default=t.entry_price)
-        up, down = hi - t.entry_price, lo - t.entry_price
-        best, worst = (up, down) if t.side > 0 else (-down, -up)
+        if reason == self.trail.reason and self.trail_on_index:
+            t.exit_level = None  # an index level cannot be compared with premium points
+        t.stale_exit = self.px[4] is not None and not self.px[4][min(i, self.end_minute)]
+        a, z = t.entry_minute, t.exit_minute
+        up = max(self.px[1][a:z], default=t.entry_price) - t.entry_price
+        down = min(self.px[2][a:z], default=t.entry_price) - t.entry_price
+        best, worst = (up, down) if t.direction > 0 else (-down, -up)
         t.mfe, t.mae = max(best, t.points, 0.0), min(worst, t.points, 0.0)
+
+    def _points(self, s: Session, t: Trade, price: float, index: float) -> tuple[float, float]:
+        """Open gain on the traded instrument, and the gain the trailing stop looks at."""
+        pts = t.direction * (price - t.entry_price)
+        return pts, (t.side * (index - t.index_entry) if self.trail_on_index else pts)
 
     # ---- one day ------------------------------------------------------------------------------
 
@@ -125,23 +160,22 @@ class Engine:
         t: Trade | None = None
         realised = 0.0
         locked = False
-        last_signal = s.prior_signal
+        last_signal = s.prior_signal * self.view
         trade_rule, daily, trail = self.trade_rule, self.daily_rule, self.trail
 
         i = self.entry_minute
         while i <= self.end_minute:
             decision = None  # (reason, level)
             if t is not None:
-                last = s.close[i - 1]
-                pts = t.side * (last - t.entry_price)
                 if i > t.entry_minute:
-                    decision = self._scheduled(pts, i, realised, t)
+                    pts, trail_pts = self._points(s, t, self.px[3][i - 1], s.close[i - 1])
+                    decision = self._scheduled(pts, trail_pts, i, realised, t)
                 if decision is None and i == self.end_minute:
                     decision = ("day_end", None)
 
             flip_to = 0
             if i < self.end_minute and i % self.candle == 0:
-                signal = s.signal.get(i, 0)
+                signal = s.signal.get(i, 0) * self.view
                 if i == self.entry_minute:
                     # A position is expected every day: an exact tie falls back to the last known side.
                     flip_to = signal or last_signal
@@ -155,7 +189,7 @@ class Engine:
             protective = decision is not None and decision[0] not in ("sma_flip", "day_end")
             j = min(i + self.delay, self.end_minute)
             if decision is not None and t is not None:
-                self._exit(s, t, j, s.open[j], *decision)
+                self._exit(s, t, j, self.px[0][j], *decision)
                 trades.append(t)
                 realised += t.net
                 locked = locked or self._locks(decision[0])
@@ -185,7 +219,7 @@ class Engine:
     def _open_charges(self, t: Trade) -> float:
         return t.brokerage + t.charges + self._exit_estimate
 
-    def _scheduled(self, pts: float, i: int, realised: float, t: Trade):
+    def _scheduled(self, pts: float, trail_pts: float, i: int, realised: float, t: Trade):
         """Risk checks that run on a clock and see only the last traded price."""
         daily, trade_rule, trail = self.daily_rule, self.trade_rule, self.trail
         if _due(daily.cadence, i):
@@ -195,18 +229,18 @@ class Engine:
         if _due(trade_rule.cadence, i) and pts <= trade_rule.level:
             return trade_rule.reason, trade_rule.level
         # Test the existing stop before moving it.
-        if _due(trail.trigger_cadence, i) and trail.level is not None and pts <= trail.level:
+        if _due(trail.trigger_cadence, i) and trail.level is not None and trail_pts <= trail.level:
             return trail.reason, trail.level
         if _due(trail.update_cadence, i):
-            trail.update(pts)
+            trail.update(trail_pts)
         return None
 
     def _walk(self, s: Session, t: Trade, i: int, realised: float):
         """Follow the assumed path inside minute i for rules on "tick"."""
-        trail = self.trail
-        o, h, l, c = s.open[i], s.high[i], s.low[i], s.close[i]
-        low_first = self.adverse_first == (t.side > 0)
-        path = (o, l, h, c) if low_first else (o, h, l, c)
+        trail, px = self.trail, self.px
+        path = self._path(px, i, t.direction)
+        # A stop on index points watches the index, on a path that moves in step with the option's.
+        index_path = self._path((s.open, s.high, s.low, s.close), i, t.side) if self.trail_on_index else path
 
         fixed = []
         if self.daily_rule.cadence == TICK:
@@ -214,23 +248,28 @@ class Engine:
         if self.trade_rule.cadence == TICK:
             fixed.append((self.trade_rule.level, self.trade_rule.reason))
 
-        for k, price in enumerate(path):
-            pts = t.side * (price - t.entry_price)
-            levels = fixed
-            if trail.trigger_cadence == TICK and trail.level is not None:
-                levels = fixed + [(trail.level, trail.reason)]
-            crossed = [x for x in levels if pts <= x[0]]
+        before = before_trail = price_before = 0.0
+        for k, (price, index) in enumerate(zip(path, index_path)):
+            pts, trail_pts = self._points(s, t, price, index)
+            # (share of this leg travelled when the level is met, reason, level), in rule priority
+            crossed = [((before - lv) / (before - pts) if k and before > lv else 0.0, why, lv)
+                       for lv, why in fixed if pts <= lv]
+            if trail.trigger_cadence == TICK and trail.level is not None and trail_pts <= trail.level:
+                gone = before_trail - trail.level
+                crossed.append((gone / (before_trail - trail_pts) if k and gone > 0 else 0.0, trail.reason, trail.level))
             if crossed and not (k == 0 and i == t.entry_minute):
-                if k == 0:
-                    # The open is already through these levels: fill there, by rule priority.
-                    level, reason = crossed[0]
-                    return price, reason, level
-                # On the way down the highest level is met first; ties keep rule priority.
-                level, reason = max(crossed, key=lambda x: x[0])
-                return t.entry_price + t.side * level, reason, level
+                if k == 0:  # the open is already through: fill there
+                    return price, *crossed[0][1:]
+                share, reason, level = min(crossed, key=lambda x: x[0])  # ties keep rule priority
+                return price_before + (price - price_before) * share, reason, level
             if trail.update_cadence == TICK:
-                trail.update(pts)
+                trail.update(trail_pts)
+            before, before_trail, price_before = pts, trail_pts, price
         return None
+
+    def _path(self, px, i: int, direction: int) -> tuple:
+        o, h, l, c = px[0][i], px[1][i], px[2][i], px[3][i]
+        return (o, l, h, c) if self.adverse_first == (direction > 0) else (o, h, l, c)
 
 
 def to_frame(trades: list[Trade]) -> pd.DataFrame:

@@ -15,5 +15,6 @@
     "2025-10-21 (60 min)",
     "2026-11-08 (55 min)"
   ],
-  "source_commit": "74c03a072ccab0a81ddb599ec39ce6ccd2115f29"
+  "source_commit": "74c03a072ccab0a81ddb599ec39ce6ccd2115f29",
+  "days_without_option_prices": []
 }

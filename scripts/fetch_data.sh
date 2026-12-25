@@ -1,11 +1,28 @@
 #!/usr/bin/env bash
-# Download the public 1-minute NIFTY 50 index candles used by this project (MIT licence).
+# Download the public price data this project uses (about 0.8 GB) and prepare the option files.
+#  - 1-minute NIFTY 50 index candles: technovusin/nifty50-historical-data (MIT)
+#  - 1-minute NIFTY option candles:   Ved-Aghera-15/dhan-nifty-sensex-options-1min (free to use, as-is, from DhanHQ)
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
-dest="$root/data/raw/nifty50-historical-data"
-if [ -d "$dest/.git" ]; then
-  git -C "$dest" pull --ff-only
-else
-  git clone --depth 1 https://github.com/technovusin/nifty50-historical-data "$dest"
+index="$root/data/raw/nifty50-historical-data"
+options="$root/data/raw/dhan-options"
+if [ -d "$index/.git" ]; then git -C "$index" pull --ff-only; else
+  git clone --depth 1 https://github.com/technovusin/nifty50-historical-data "$index"
 fi
-git -C "$dest" rev-parse HEAD
+
+mkdir -p "$options"
+cd "$options"
+url=https://github.com/Ved-Aghera-15/dhan-nifty-sensex-options-1min/releases/download/data-v1
+while read -r sum file; do
+  curl -fSL -C - -o "$file" "$url/$file"
+  echo "$sum  $file" | sha256sum -c -
+  tar xf "$file" --no-same-owner
+done <<'SUMS'
+171b043754311d73a09487b50b87787af62db8e540e1ef0629b47fa95e8a7d71 dhan_rolling_2021.tar
+24b7d90ee976d00a3d076c27b37ae0f64c59f1c9dd622d6e1d95a77e4f177f8b dhan_rolling_2022.tar
+e9e64281c7a3b837862ca074c156d3ba3a8eff12f27bf95bfb3a4fa79d21a872 dhan_rolling_2023.tar
+7abed06cdc0350e8c56cffdffb2d003c0494bee9be6a88694d1f74e0533f2929 dhan_rolling_2024.tar
+efe5c38fbf8f15773229e73ebdd534866211a38ad907100e0f7682bbfd930107 dhan_rolling_2025.tar
+6462bd1ee2a760cec490cc0497eeeaefbd42b746f74dfbdea12e8c6188e3e9ee dhan_rolling_2026.tar
+SUMS
+python3 "$root/scripts/build_options.py"
